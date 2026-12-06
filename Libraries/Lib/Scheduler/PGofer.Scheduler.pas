@@ -6,45 +6,23 @@ uses
   System.SysUtils, System.Rtti, System.IOUtils, PGofer.Core, PGofer.Classes, PGofer.Runtime;
 
 type
-  {$M+}
   [TPGClassReg('Commands')]
-  [TPGAboutAttribute('Windows Task Scheduler Management')]
-  [TPGAboutAttribute('Controls scheduled tasks locally or remotely.')]
   TPGScheduler = class( TPGItemClass )
   private
     FMachineName: string;
-    procedure CheckResult(const ASuccess: Boolean; const ATask: string);
   public
     constructor Create(const AItemDad: TPGItem; const AName: string = '' ); override;
   published
-    [TPGAboutAttribute('Target Computer Name or IP Address.')]
     property MachineName: string read FMachineName write FMachineName;
-
-    [TPGAboutAttribute('Runs tasks matching the mask. Returns True if all succeed.')]
     function Run(const ATaskMask: string): Boolean;
-
-    [TPGAboutAttribute('Stops tasks matching the mask.')]
     function Stop(const ATaskMask: string): Boolean;
-
-    [TPGAboutAttribute('Deletes tasks matching the mask.')]
     function Delete(const ATaskMask: string): Boolean;
-
-    [TPGAboutAttribute('Enables or disables tasks. AEnabled: 1=Enable, 0=Disable.')]
     function SetConfig(const ATaskMask: string; const AEnabled: Byte): Boolean;
-
-    [TPGAboutAttribute('Gets the state of tasks. 1=Disabled, 3=Ready, 4=Running.')]
     function GetConfig(const ATaskMask: string): TValue;
-
-    [TPGAboutAttribute('Returns True if the task exists in the system.')]
     function Exists(const ATaskPath: string): Boolean;
-
-    [TPGAboutAttribute('Gets the last exit code (HRESULT) of the task.')]
     function GetLastResult(const ATaskMask: string): TValue;
-
-    [TPGAboutAttribute('Registers a task using a Raw XML string.')]
     function RegisterXML(const ATaskPath, AFileName: string): Boolean;
   end;
-  {$TYPEINFO ON}
 
 implementation
 
@@ -59,18 +37,6 @@ begin
   FMachineName := '';
 end;
 
-procedure TPGScheduler.CheckResult(const ASuccess: Boolean; const ATask: string);
-var
-  LError: string;
-begin
-  if not ASuccess then
-  begin
-    LError := SchedulerGetLastErrorMessage;
-    if LError <> '' then
-      TPGKernel.Console('Error Scheduler: Failed on [%s] - %s', [ATask, LError]);
-  end;
-end;
-
 function TPGScheduler.Run(const ATaskMask: string): Boolean;
 var
   Lista: TArray<string>;
@@ -82,10 +48,7 @@ begin
 
   for Tarefa in Lista do
     if not SchedulerRun(FMachineName, Tarefa) then
-    begin
       Result := False;
-      CheckResult(Result, Tarefa);
-    end;
 end;
 
 function TPGScheduler.Stop(const ATaskMask: string): Boolean;
@@ -101,7 +64,6 @@ begin
   for Tarefa in Lista do
   begin
     Res := SchedulerStop(FMachineName, Tarefa);
-    CheckResult(Res, Tarefa);
     if not Res then Result := False;
   end;
 end;
@@ -114,18 +76,15 @@ var
 begin
   Result := True;
   Lista := SchedulerResolveMask(FMachineName, ATaskMask);
-
-  // NOVO: Feedback se a máscara foi inútil
   if Length(Lista) = 0 then
   begin
-    TPGKernel.Console('Scheduler Warning: No tasks found matching mask [' + ATaskMask + ']');
+    TPGKernel.LogTr(pgLogWarning, 'SchedulerNoFound', [ATaskMask], True);
     Exit(False);
   end;
 
   for Tarefa in Lista do
   begin
     Res := SchedulerSetConfig(FMachineName, Tarefa, AEnabled = 1);
-    CheckResult(Res, Tarefa);
     if not Res then Result := False;
   end;
 end;
@@ -141,7 +100,6 @@ begin
   for Tarefa in Lista do
   begin
     Res := SchedulerDelete(FMachineName, Tarefa);
-    CheckResult(Res, Tarefa);
     if not Res then Result := False;
   end;
 end;
@@ -185,23 +143,14 @@ end;
 
 function TPGScheduler.RegisterXML(const ATaskPath, AFileName: string): Boolean;
 var
-  XMLContent: string;
+  XMLResult: string;
 begin
   Result := False;
-  if not TFile.Exists(AFileName) then
-  begin
-    TPGKernel.Console('Error Scheduler: XML file not found - ' + AFileName);
-    Exit;
-  end;
-
-  try
-    // Task Scheduler espera XML em UTF-16 ou UTF-8 com BOM
-    XMLContent := TFile.ReadAllText(AFileName, TEncoding.Unicode);
-    Result := SchedulerRegisterXML(FMachineName, ATaskPath, XMLContent);
-    CheckResult(Result, ATaskPath);
-  except
-    on E: Exception do TPGKernel.Console('Error Scheduler: File access error - ' + E.Message);
-  end;
+  XMLResult := SchedulerRegisterXML(FMachineName, ATaskPath, AFileName);
+  if XMLResult <> '' then
+    TPGKernel.LogTr(pgLogError, XMLResult, [ATaskPath, AFileName], True)
+  else
+    Result := True;
 end;
 
 initialization

@@ -87,18 +87,26 @@ type
   [TPGClassReg('Commands')]
   TPGWrite = class(TPGItemClass)
   public
-    procedure ExecuteAction(const AText: string; const ANewLine: Boolean = False);
+    procedure Execute(const AGrammar: TPGGrammar); override;
   end;
 
   [TPGClassReg('Commands')]
   TPGWriteLN = class(TPGWrite)
   public
-    procedure ExecuteAction(const AText: string); overload;
   end;
+
+  [TPGClassReg('Commands')]
+  TPGSetLogFilter = class(TPGItemClass)
+  public
+    procedure Execute(const AGrammar: TPGGrammar); override;
+  end;
+
+  function GetLogTypeFromName( AName: String): TPGLogType;
 
 implementation
 
 uses
+  System.TypInfo,
   Vcl.Dialogs,
   PGofer.Lexico, PGofer.Sintatico.Controls,
   PGofer.Standard.Variants;
@@ -263,7 +271,7 @@ begin
         FindEnd(AGrammar, AGrammar.Match(pgkBegin));
 
         if LCounter >= LLoopLimit then
-          AGrammar.Error('Error_Interpreter_LoopLimit', [LLoopLimit]);
+          TPGKernel.LogTr(pgLogError, 'LoopLimit', [LLoopLimit], True);
       end;
     end;
   end;
@@ -382,16 +390,155 @@ begin
   end;
 end;
 
-{ TPGWrite }
-procedure TPGWrite.ExecuteAction(const AText: string; const ANewLine: Boolean);
+function GetLogTypeFromName( AName: String): TPGLogType;
 begin
-  TPGKernel.Console(AText, ANewLine, TPGKernel.ConsoleMessage);
+  for Result := Low(TPGLogType) to High(TPGLogType) do
+  begin
+    if SameText(AName, GetEnumName(TypeInfo(TPGLogType), Ord(Result)).Substring(5)) then
+      Exit;
+  end;
+  Result := pgLogInfo; // Valor padrão se o nome não for encontrado
 end;
 
-{ TPGWriteLN }
-procedure TPGWriteLN.ExecuteAction(const AText: string);
+{ TPGWrite }
+procedure TPGWrite.Execute(const AGrammar: TPGGrammar);
+var
+  LBaseText: string;
+  LArgs: TArray<TValue>;
+  LLogType: TPGLogType;
+  LParamCount: Byte;
+  LVal: TValue;
 begin
-  inherited ExecuteAction(AText, True);
+  AGrammar.Next; // Pula 'Write' ou 'WriteLN'
+
+  // Lemos de 1 a 3 parâmetros: (Texto, [Args], Tipo)
+  LParamCount := ReadParameters(AGrammar, 1, 3);
+
+  if (not AGrammar.HasError) and (LParamCount > 0) then
+  begin
+    // Ordem na pilha (Inversa): [Tipo] -> [Args] -> [Texto]
+
+    // Default
+    LLogType := pgLogInfo;
+    SetLength(LArgs, 0);
+
+    // 1. Extrai Tipo se ele existir
+    if (LParamCount >= 3) then
+    begin
+      LVal := AGrammar.Stack.Pop;
+      // Se for um número ou identificador, converte para o Enum
+      LLogType := GetLogTypeFromName(ValueToString(LVal));
+    end;
+
+    // 2. Extrai Args se ele existir (pode ser o 2º ou 3º parâmetro)
+    if (LParamCount >= 2) then
+    begin
+      LVal := AGrammar.Stack.Pop;
+      if LVal.IsType<TArray<TValue>> then
+        LArgs := LVal.AsType<TArray<TValue>>
+      else begin
+        // Se o 2º parâmetro não for array, talvez seja o LogType (ex: Write("msg", pgLogOk))
+        LLogType := GetLogTypeFromName(ValueToString(LVal));
+      end;
+    end;
+
+    // 3. O texto base
+    LBaseText := ValueToString(AGrammar.Stack.Pop);
+
+    // --- APLICA O FORMAT (Se houver argumentos) ---
+//    if Length(LArgs) > 0 then
+//      LBaseText := Format(LBaseText, LArgs) // Função que faz o Format
+//    else
+//      LBaseText := LBaseText;
+
+    // --- ENVIA PARA O LOG DA GRAMÁTICA ---
+    // Note: Usamos LogRaw ou similar para não tentar traduzir o texto do usuário no JSON
+    TPGKernel.LogTr(LLogType, LBaseText, [], SameText(Self.Name, 'WriteLN'));
+  end;
+end;
+
+{ TPGLogFilter }
+procedure TPGSetLogFilter.Execute(const AGrammar: TPGGrammar);
+  function LLogFilterToString(AFilter: TPGLogFilter): string;
+  var
+    LType: TPGLogType;
+  begin
+    Result := '[';
+    for LType := Low(TPGLogType) to High(TPGLogType) do
+    begin
+      if LType in AFilter then
+      begin
+        if Result <> '[' then Result := Result + ', ';
+        Result := Result + GetEnumName(TypeInfo(TPGLogType), Ord(LType)).Substring(5);
+      end;
+    end;
+    Result := Result + ']';
+  end;
+var
+  LIsGlobal, LIsAssignment: Boolean;
+  LOperation: Char;
+  LFlag: TPGLogType;
+  LTargetFilter: TPGLogFilter;
+begin
+  AGrammar.Next; // Pula 'LogFilter'
+
+  // 1. Verifica escopo
+  LIsGlobal := AGrammar.MatchKeyword('global');
+  if LIsGlobal then AGrammar.Next;
+
+  // 2. Decide se é Atribuição ou Feedback
+  LIsAssignment := AGrammar.Match(pgkLBrack); // Achou o '['?
+
+  if LIsAssignment then
+  begin
+    // --- MODO ATRIBUIÇÃO ---
+    AGrammar.Next; // Pula '['
+
+    if LIsGlobal then LTargetFilter := TPGKernel.LogFilter
+    else LTargetFilter := AGrammar.LogFilter;
+
+    if (not AGrammar.Match(pgkAdd)) and (not AGrammar.Match(pgkSub)) then
+      LTargetFilter := [];
+
+    while (not AGrammar.HasError) and (not AGrammar.Match(pgkRBrack)) do
+    begin
+      LOperation := '=';
+      if AGrammar.Match(pgkAdd) then begin LOperation := '+'; AGrammar.Next; end
+      else if AGrammar.Match(pgkSub) then begin LOperation := '-'; AGrammar.Next; end;
+
+      if AGrammar.Match(pgkIdentifier) then
+      begin
+        LFlag := GetLogTypeFromName(AGrammar.TokenList.Current.Value.ToString);
+        if LOperation = '+' then
+          Include(LTargetFilter, LFlag)
+        else
+          Exclude(LTargetFilter, LFlag);
+        AGrammar.Next;
+      end;
+
+      if AGrammar.Match(pgkComma) then AGrammar.Next;
+    end;
+
+    AGrammar.Consume(pgkRBrack); // Fecha o ']'
+
+    // Aplica o novo filtro
+    if LIsGlobal then TPGKernel.LogFilter := LTargetFilter
+    else AGrammar.LogFilter := LTargetFilter;
+  end else begin
+    // --- MODO FEEDBACK ---
+    // Se o usuário apenas digitou "LogFilter;" ou "= LogFilter"
+    if LIsGlobal then
+      LTargetFilter := TPGKernel.LogFilter
+    else
+      LTargetFilter := AGrammar.LogFilter; // Função que resolve Herança
+
+    // Devolve para a pilha (permitindo fazer: var f = LogFilter)
+    AGrammar.Stack.Push(LLogFilterToString(LTargetFilter));
+
+    // Se estiver em modo comando direto (sozinho na linha), mostra no console
+    if AGrammar.Match(pgkSemiColon) or (AGrammar.TokenList.Current.Kind = pgkEOF) then
+      TPGKernel.LogTr(pgLogInfo, 'LogFilter',[LLogFilterToString(LTargetFilter)], True);
+  end;
 end;
 
 initialization

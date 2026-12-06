@@ -22,7 +22,7 @@ type
     procedure ExecuteDefault(const AGrammar: TPGGrammar); override;
   public
     class procedure AutoRegister(const AAttr: TPGClassRegAttribute); override;
-    class function CalculateUniqueName(AItem: TPGItem; const AOriginName: string): string;
+    class function CalculateUniqueName(const AItem: TPGItem; const AOriginName: string): string;
     class function OnDropFile(const AItemDad: TPGItem; const AFileName: string): Boolean; virtual;
 
     constructor Create(const AItemDad: TPGItem; const AName: string = ''); override;
@@ -98,7 +98,7 @@ end;
 
 { TPGItemTrigger }
 
-class function TPGItemTrigger.CalculateUniqueName(AItem: TPGItem; const AOriginName: string): string;
+class function TPGItemTrigger.CalculateUniqueName(const AItem: TPGItem; const AOriginName: string): string;
 var
   LBaseName, ResultName: string;
   LCount: Integer;
@@ -163,7 +163,7 @@ var
 begin
   LNewName := TPGItemTrigger.CalculateUniqueName(Self, AName);
   if AName <> LNewName then
-     TPGKernel.ConsoleTr('Warning_Interpreter_AutoRename',[AName,LNewName]);
+     TPGKernel.LogTr(pgLogWarning, 'AutoRename', [AName,LNewName], True);
   inherited SetName( LNewName );
 end;
 
@@ -243,7 +243,7 @@ var
 begin
   LNewName := TPGItemTrigger.CalculateUniqueName(Self, AName);
   if AName <> LNewName then
-     TPGKernel.ConsoleTr('Warning_Interpreter_AutoRename',[AName,LNewName]);
+    TPGKernel.LogTr(pgLogWarning, 'AutoRename', [AName,LNewName], True);
   inherited SetName( LNewName );
 end;
 
@@ -373,7 +373,7 @@ begin
         begin
           if not (LExisting is FTargetClass) then
           begin
-            AGrammar.Error('Error_Interpreter_TypeMismatch', [LName, FTargetClass.ClassNameEx]);
+            TPGKernel.LogTr(pgLogError, 'TypeMismatch', [LName, FTargetClass.ClassNameEx], True);
             Exit;
           end;
 
@@ -382,7 +382,7 @@ begin
           if LNewObj.Parent <> LTargetParent then
           begin
              LNewObj.Parent := LTargetParent;
-             AGrammar.Msg('Warning_Interpreter_Moved', [LName, LTargetParent.Name]);
+             TPGKernel.LogTr(pgLogWarning, 'Moved',[LName, LTargetParent.Name], True);
           end;
         end else
           FTargetClass.Create(LTargetParent, LName);
@@ -395,7 +395,7 @@ begin
     if AGrammar.Match(pgkDot) then
       Self.ExecuteMember(AGrammar)
     else
-      AGrammar.Error('Error_Interpreter_Unrecog', []);
+      TPGKernel.LogTr(pgLogError, 'Unrecognized', [AGrammar.TokenList.Current.Value.ToString], True);
   end;
 end;
 
@@ -403,32 +403,28 @@ function TPGTriggerDef.GetAbout(): string;
 var
   LType: TRttiType;
   LMethod: TRttiMethod;
-  AText, AAux: string;
+  LText, AAux: string;
 begin
   if (not Assigned(FTargetClass)) then
     Exit('');
 
   Result := 'Factory Class: ' + FTargetClass.ClassNameEx + ';';
 
-  AText := TPGAboutAttribute.GetFromClass(FTargetClass);
-  if AText <> '' then
-    Result := Result  + sLineBreak + AText;
+  if FTargetClass.JSONTryValue('', LText) then
+       Result := Result + sLineBreak + LText;
 
-  // 1. Assinatura do construtor
   Result := Result + sLineBreak + '[Create]'
     + sLineBreak + '  ' + Self.Name + '("Path.Name");';
 
-  // 2. Ferramentas estáticas
   Result := Result + sLineBreak + '[Class Tools]';
   LType := TPGKernel.RttiContext.GetType(FTargetClass);
   for LMethod in LType.GetMethods do
   begin
     if LMethod.IsClassMethod and (LMethod.Visibility = mvPublished) then
     begin
-      AText := TPGItemClass.GetMethodSignature(LMethod);
-      AAux := TPGAboutAttribute.GetFromMethod(LMethod);
-      if AAux <> '' then
-        Result := Result + sLineBreak + '  //' + AAux + sLineBreak + '  '+ AText;
+      LText := TPGItemClass.GetMethodSignature(LMethod);
+       if FTargetClass.JSONTryValue(LText, AAux) then
+         Result := Result + sLineBreak + '  //' + AAux + sLineBreak + '  '+ LText;
     end;
   end;
 end;

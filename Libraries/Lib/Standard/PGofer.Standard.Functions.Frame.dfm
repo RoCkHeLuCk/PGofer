@@ -41,27 +41,20 @@ inherited PGFunctionFrame: TPGFunctionFrame
       WantTabs = True
       OnKeyUp = EdtScriptKeyUp
       ShowStatusBar = True
-      ExplicitHeight = 44
     end
   end
   inherited grbAbout: TGroupBox
     Top = 167
     Height = 60
-    ExplicitTop = 127
-    ExplicitHeight = 80
+    ExplicitTop = 167
+    ExplicitHeight = 60
     inherited mmoAbout: TMemoEx
       Height = 23
-      ExplicitHeight = 43
-    end
-  end
-  inherited pnlItem: TPanel
-    inherited EdtName: TEditEx
-      Font.Color = clBlack
-      ParentFont = False
+      ExplicitHeight = 23
     end
   end
   inherited sptAbout: TPanel
     Top = 230
-    ExplicitTop = 210
+    ExplicitTop = 230
   end
 end

@@ -76,7 +76,7 @@ uses
 
 procedure Initialize();
 begin
-  TPGVaultFolder.FKeyStoreFile := TPGKernel.PathData + 'KeyStore.pgk';
+  TPGVaultFolder.FKeyStoreFile := TPGKernel.DataPath + 'KeyStore.pgk';
   TPGVaultFolder.FVaultList := TList<TPGVaultFolder>.Create;
   TPGVaultFolder.FTimer := TTimer.Create(nil);
   TPGVaultFolder.FTimer.Interval := 30000;
@@ -227,7 +227,7 @@ begin
               LResult := True;
             end
             else
-              TPGKernel.ConsoleTr('Error_VaultSave', [FFileName]);
+              TPGKernel.LogTr(pgLogWarning, 'VaultSave', [FFileName], True);
           end else begin
             Self.FPassword := LPassUser;
             LResult := Self.GetisPassword;
@@ -235,7 +235,7 @@ begin
 
           if not LResult then
           begin
-            TPGKernel.ConsoleTr('Error_VaultPassword', [Self.Name]);
+            TPGKernel.LogTr(pgLogWarning, 'VaultPassword', [Self.Name], True);
             FPassword := '';
           end;
         end;
@@ -284,7 +284,7 @@ begin
         if Assigned(XMLStream) then
           ItemCollect.XMLLoadFromStream(Self, XMLStream);
       except
-        TPGKernel.ConsoleTr('Error_VaultLoad',[FFileName]);
+        TPGKernel.LogTr(pgLogWarning, 'VaultLoad', [FFileName], True);
         FPassword := '';
         inherited SetLocked(True);
       end;
@@ -311,7 +311,7 @@ begin
       begin
         if not KeyStoreXMLToAES(XMLStream, FFileName, FPassword, FFileID) then
         begin
-           TPGKernel.ConsoleTr('Error_VaultSave',[FFileName]);
+           TPGKernel.LogTr(pgLogWarning, 'VaultSave', [FFileName], True);
            FPassword := '';
         end;
       end;

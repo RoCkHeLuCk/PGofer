@@ -95,7 +95,7 @@ begin
 
     if not RegisterRawInputDevices(@FRAWInputDevice, 2, SizeOf(TRAWInputDevice)) then
     begin
-      TPGKernel.ConsoleTr('Error_RawInput_NInstal');
+      TPGKernel.LogTr( pgLogWarning, 'HotKeyRaw', [], True);
       Exit;
     end;
 

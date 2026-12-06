@@ -7,7 +7,6 @@ uses
 
 type
 
-  {$M+}
   [TPGClassReg('Commands')]
   TPGWindows = class(TPGItemClass)
   private
@@ -34,7 +33,6 @@ type
     function ShutDown(Valor: Cardinal): Boolean;
     procedure MoveToCurrentDesktop();
   end;
-  {$TYPEINFO ON}
 
 var
    PGWindows: TPGWindows;

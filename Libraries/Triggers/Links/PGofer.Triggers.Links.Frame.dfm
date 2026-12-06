@@ -53,8 +53,6 @@ inherited PGLinkFrame: TPGLinkFrame
       WantTabs = True
       OnKeyUp = EdtScriptAfterKeyUp
       ShowStatusBar = True
-      ExplicitTop = 14
-      ExplicitHeight = 43
     end
   end
   object GrbScriptBefore: TGroupBox [3]
@@ -86,19 +84,17 @@ inherited PGLinkFrame: TPGLinkFrame
       WantTabs = True
       OnKeyUp = EdtScriptBeforeKeyUp
       ShowStatusBar = True
-      ExplicitTop = 14
-      ExplicitHeight = 43
     end
   end
   inherited grbAbout: TGroupBox
     Top = 437
     Height = 60
     TabOrder = 4
-    ExplicitTop = 317
-    ExplicitHeight = 80
+    ExplicitTop = 437
+    ExplicitHeight = 60
     inherited mmoAbout: TMemoEx
       Height = 23
-      ExplicitHeight = 43
+      ExplicitHeight = 23
     end
   end
   inherited pnlItem: TPanel
@@ -307,6 +303,6 @@ inherited PGLinkFrame: TPGLinkFrame
   inherited sptAbout: TPanel
     Top = 500
     TabOrder = 2
-    ExplicitTop = 400
+    ExplicitTop = 500
   end
 end

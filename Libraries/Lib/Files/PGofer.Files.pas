@@ -21,7 +21,7 @@ type
     function Delete( FileFrom: string; Flags: Word ): Integer;
     function DirExists( Directory: string ): Boolean;
     function Exec( FileName, Parametro, Diretorio: string; ShowControl: Integer;
-      Operation: Byte; Prioridade: Byte ): string;
+      Operation: Byte; Prioridade: Byte ): Cardinal;
     function ExtractDir( FileName: string ): string;
     function ExtractExt( FileName: string ): string;
     function ExtractName( FileName: string ): string;
@@ -88,7 +88,7 @@ begin
 end;
 
 function TPGFile.Exec( FileName, Parametro, Diretorio: string;
-  ShowControl: Integer; Operation: Byte; Prioridade: Byte ): string;
+  ShowControl: Integer; Operation: Byte; Prioridade: Byte ): Cardinal;
 begin
   Result := PGofer.Files.Controls.FileExec( FileName, Parametro, Diretorio, ShowControl, Operation, Prioridade );
 end;

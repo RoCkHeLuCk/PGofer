@@ -57,7 +57,7 @@ begin
 
   if (FKBHook = 0) or (FMBHook = 0) then
   begin
-    TPGKernel.ConsoleTr( 'ERROR: Set windows hook HotKey.', False );
+    TPGKernel.LogTr(pgLogWarning, 'HotKeyHook', [], True);
     Self.Terminate();
   end;
 

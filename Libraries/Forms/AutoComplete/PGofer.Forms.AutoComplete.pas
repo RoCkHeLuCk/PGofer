@@ -136,7 +136,7 @@ end;
 
 procedure TFrmAutoComplete.FormCreate(Sender: TObject);
 begin
-  FMemoryIniFile := TMemIniFileEx.Create(TPGKernel.PathData + 'AutoComplete.ini');
+  FMemoryIniFile := TMemIniFileEx.Create(TPGKernel.DataPath + 'AutoComplete.ini');
   FMemoryNoCtrl := False;
   FMemoryPosition := 0;
   FMemoryList := TStringList.Create( );
@@ -886,12 +886,12 @@ var
   LCount: Cardinal;
   LPath, LFilter: string;
 begin
-  ChDir( TPGKernel.PathCurrent );
+  ChDir( TPGKernel.PGoferPath );
   LPath := FileExpandPath(AFileName);
 
   LFilter := ExtractFileName(LPath);
   LPath := ExtractFilePath(LPath);
-  if LPath = '' then LPath := TPGKernel.PathCurrent;
+  if LPath = '' then LPath := TPGKernel.PGoferPath;
 
   CommandCompare := LFilter;
   LCount := 0;

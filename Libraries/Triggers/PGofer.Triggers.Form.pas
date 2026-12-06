@@ -315,7 +315,7 @@ begin
   LRttiContext := TRttiContext.Create( );
   LRttiType := LRttiContext.GetType( LClass );
   LValue := LRttiType.GetMethod( 'Create' ).Invoke( LClass, [ LItemDad, '' ] );
-  TrvController.SuperSelected( TPGItem( LValue.AsObject ).Node );
+  TrvController.SuperSelected( TPGItem( LValue.AsObject ).TreeNode );
   LRttiContext.Free;
 end;
 

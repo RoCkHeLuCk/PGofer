@@ -6,7 +6,6 @@ uses
   PGofer.Runtime;
 
 type
-  {$M+}
   TPGMouse = class( TPGItemClass )
   private
     function GetCursorPosX: Integer;
@@ -18,7 +17,6 @@ type
     property CursorPosX: Integer read GetCursorPosX write SetCursorPosX;
     property CursorPosY: Integer read GetCursorPosY write SetCursorPosY;
   end;
-  {$TYPEINFO ON}
 
 implementation
 

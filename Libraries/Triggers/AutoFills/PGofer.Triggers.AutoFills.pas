@@ -8,15 +8,15 @@ uses
   PGofer.Triggers;
 
 type
-  {$M+}
   [TPGClassReg('Defines', 'AutoFillDef')]
   TPGAutoFill = class( TPGItemTrigger )
   private
     FDelay : Cardinal;
     FSpeed : Cardinal;
     FMode : Byte;
-    FText : String;
+    FText : TStrings;
     procedure SetText(const AValue: string);
+    function GetText(): string;
   protected
     class function GetFrameClass(): TPGItemFrameClass; override;
   public
@@ -26,12 +26,9 @@ type
     procedure Triggering( ); override;
     procedure ExecuteAction(const AMode: Byte = 255; const ASpeed: Cardinal = 0; const ADelay: Cardinal = 0);
   published
-    property Text: string read FText write SetText;
-    [TPGAbout('0:Write; 1:Send Point; 2:Copy; 3:Copy and Paste; 4:Script;')]
+    property Text: string read GetText write SetText;
     property Mode: Byte read FMode write FMode;
-    [TPGAbout('Value in milliseconds;')]
     property Speed: Cardinal read FSpeed write FSpeed;
-    [TPGAbout('Value in milliseconds;')]
     property Delay: Cardinal read FDelay write FDelay;
     procedure Write();
     procedure Send();
@@ -39,7 +36,6 @@ type
     procedure CopyPaste();
     procedure Script();
   end;
-  {$TYPEINFO ON}
 
   procedure Initialize();
   procedure Finalize();
@@ -69,7 +65,7 @@ end;
 
 constructor TPGAutoFill.Create(const AItemDad: TPGItem; const AName: string);
 begin
-  FText := '';
+  FText := TStringList.Create();
   FSpeed := 10;
   FDelay := 200;
   FMode := 0;
@@ -78,7 +74,8 @@ end;
 
 destructor TPGAutoFill.Destroy( );
 begin
-  FText := '';
+  FText.Free;
+  FText := nil;
   FSpeed := 0;
   FDelay := 0;
   FMode := 0;
@@ -90,11 +87,15 @@ begin
   Result := TPGAutoFillsFrame;
 end;
 
+function TPGAutoFill.GetText(): string;
+begin
+  Result := FText.Text;
+end;
+
 procedure TPGAutoFill.SetText(const AValue: string);
 begin
-  if FText = AValue then Exit;
-  FText := AValue;
-  Self.Invalid := FText.IsEmpty;
+  FText.Text := AValue;
+  Self.Invalid := FText.Text.IsEmpty;
 end;
 
 procedure TPGAutoFill.Triggering( );
@@ -116,7 +117,7 @@ begin
 
   case LMode of
      0:begin
-        LKeyPost := TKeyPost.Create( FText, LSpeed);
+        LKeyPost := TKeyPost.Create( Self.Text, LSpeed);
         LKeyPost.WaitFor( );
         LKeyPost.Free( );
      end;
@@ -131,11 +132,11 @@ begin
      end;
 
      2:begin
-       ClipBoardCopyFromText(FText);
+       ClipBoardCopyFromText(Self.Text);
      end;
 
      3:begin
-       ClipBoardCopyFromText(FText);
+       ClipBoardCopyFromText(Self.Text);
        Sleep(LSpeed*2);
        keybd_event( VK_CONTROL, 0, KEYEVENTF_EXTENDEDKEY, 0 );
        Sleep(LSpeed);
@@ -147,7 +148,7 @@ begin
      end;
 
      4:begin
-       ScriptExec( 'AutoFill: ' + Self.Name, FText, nil );
+       ScriptExec( 'AutoFill: ' + Self.Name, Self.Text, nil );
      end;
   end;
 end;

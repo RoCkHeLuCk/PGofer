@@ -18,7 +18,6 @@ type
     function GetItem( ): TPGVariant; reintroduce;
   public
     property Item: TPGVariant read GetItem;
-    constructor Create( AItem: TPGItem; AParent: TObject ); reintroduce;
     procedure SyncData(); override;
   end;
 
@@ -32,12 +31,6 @@ implementation
 uses System.Rtti;
 
 { TPGFrameVariants }
-
-constructor TPGVariantsFrame.Create( AItem: TPGItem; AParent: TObject );
-begin
-  inherited Create(AItem, AParent);
-  EdtValue.ReadOnly := Item.IsConstant;
-end;
 
 function TPGVariantsFrame.GetItem(): TPGVariant;
 begin
@@ -53,6 +46,7 @@ var
 begin
   inherited SyncData();
   LVal := Item.Value;
+  EdtValue.ReadOnly := Item.IsConstant;
 
   // Se for Array, monta a string representativa
   if LVal.IsType<TArray<TValue>> then

@@ -15,7 +15,7 @@ function FileExistsEx(const FileName: string): Boolean;
 function DirectoryExistsEx(const PathName: string): Boolean;
 function DirectoryExistsFileEx(const FileName: string): Boolean;
 function FileExec(Arquivo, Parametro, Diretorio: string; ShowControl: Integer;
-  Operation: Byte; Prioridade: Byte): string;
+  Operation: Byte; Prioridade: Byte): Cardinal;
 function FileControl(FileName, FileAlter: string;
   const Func, Flags: Cardinal): Integer;
 function FileGetSize(FileName: string): Int64;
@@ -42,7 +42,7 @@ function CreateSymbolicLinkW(lpSymlinkFileName: PWideChar;
 {$WARN SYMBOL_PLATFORM ON}
 function GetOperationToStr(Operation: Byte): PWideChar;
 function GetProcessPri(Prioridade: Byte): Word;
-function GetShellExMSGToStr(InstApp: THandle): string;
+//function GetShellExMSGToStr(InstApp: THandle): string;
 
 implementation
 
@@ -181,45 +181,45 @@ begin
 end;
 
 
-function GetShellExMSGToStr(InstApp: THandle): string;
-begin
-  if InstApp > 32 then
-  begin
-    Result := 'Ok: File Executed.';
-  end else begin
-    case InstApp of
-      ERROR_FILE_NOT_FOUND:
-        Result := 'Error: File Execute Not Found.';
-      ERROR_PATH_NOT_FOUND:
-        Result := 'Error: File Execute Path Not Found.';
-      ERROR_BAD_FORMAT:
-        Result := 'Error: File Execute Bad Format.';
-      SE_ERR_ACCESSDENIED:
-        Result := 'Error: File Execute Access Denied.';
-      SE_ERR_ASSOCINCOMPLETE:
-        Result := 'Error: File Execute Association Incomplete.';
-      SE_ERR_DDEBUSY:
-        Result := 'Error: File Execute DDE Busy.';
-      SE_ERR_DDEFAIL:
-        Result := 'Error: File Execute DDE Fail.';
-      SE_ERR_DDETIMEOUT:
-        Result := 'Error: File Execute DDE Timeout.';
-      SE_ERR_DLLNOTFOUND:
-        Result := 'Error: File Execute DLL Not Found.';
-      SE_ERR_NOASSOC:
-        Result := 'Error: File Execute No Association.';
-      SE_ERR_OOM:
-        Result := 'Error: File Execute Out Of Memory.';
-      SE_ERR_SHARE:
-        Result := 'Error: File Execute Share Violation.';
-    else
-      Result := 'Error: File Execute Unknown '+ intToStr(InstApp);
-    end;
-  end;
-end;
+//function GetShellExMSGToStr(InstApp: THandle): string;
+//begin
+//  if InstApp > 32 then
+//  begin
+//    Result := 'Ok: File Executed.';
+//  end else begin
+//    case InstApp of
+//      ERROR_FILE_NOT_FOUND:
+//        Result := 'Error: File Execute Not Found.';
+//      ERROR_PATH_NOT_FOUND:
+//        Result := 'Error: File Execute Path Not Found.';
+//      ERROR_BAD_FORMAT:
+//        Result := 'Error: File Execute Bad Format.';
+//      SE_ERR_ACCESSDENIED:
+//        Result := 'Error: File Execute Access Denied.';
+//      SE_ERR_ASSOCINCOMPLETE:
+//        Result := 'Error: File Execute Association Incomplete.';
+//      SE_ERR_DDEBUSY:
+//        Result := 'Error: File Execute DDE Busy.';
+//      SE_ERR_DDEFAIL:
+//        Result := 'Error: File Execute DDE Fail.';
+//      SE_ERR_DDETIMEOUT:
+//        Result := 'Error: File Execute DDE Timeout.';
+//      SE_ERR_DLLNOTFOUND:
+//        Result := 'Error: File Execute DLL Not Found.';
+//      SE_ERR_NOASSOC:
+//        Result := 'Error: File Execute No Association.';
+//      SE_ERR_OOM:
+//        Result := 'Error: File Execute Out Of Memory.';
+//      SE_ERR_SHARE:
+//        Result := 'Error: File Execute Share Violation.';
+//    else
+//      Result := 'Error: File Execute Unknown '+ intToStr(InstApp);
+//    end;
+//  end;
+//end;
 
 function FileExec(Arquivo, Parametro, Diretorio: string; ShowControl: Integer;
-  Operation: Byte; Prioridade: Byte): string;
+  Operation: Byte; Prioridade: Byte): Cardinal;
 var
   ShellExecuteInfoW: TShellExecuteInfo;
 begin
@@ -245,7 +245,7 @@ begin
     SetPriorityClass(ShellExecuteInfoW.hProcess, GetProcessPri(Prioridade));
   end;
 
-  Result := GetShellExMSGToStr(ShellExecuteInfoW.hInstApp);
+  Result := ShellExecuteInfoW.hInstApp;
 end;
 
 function FileControl(FileName, FileAlter: string;

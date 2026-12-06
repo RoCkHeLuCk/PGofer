@@ -127,7 +127,7 @@ type
 implementation
 
 uses
-  PGofer.Math.Controls;
+  PGofer.Math.Controls, PGofer.Core;
 
 procedure Initialize();
 begin
@@ -247,7 +247,7 @@ begin
   if FTokenInfos.TryGetValue(AKind, LInfo) then
     Result := LInfo.FFriendlyName
   else
-    Result := GetEnumName(TypeInfo(TPGTokenKind), Ord(AKind));
+    Result := GetEnumName(TypeInfo(TPGTokenKind), Ord(AKind)).Substring(3);
 end;
 
 { TPGToken }
@@ -472,7 +472,8 @@ begin
   else if LIsBin then LValue := BinToInt(LText)
   else
   begin
-    LValue := StrToFloat(LText);
+    if not TryStrToFloat(LText, LValue) then
+       Exit(False);
     if (not AtEnd) and CharInSet(FCurrent^, ['y','z','a','f','p','n','u','m','k','M','G','T','P','E','Z','Y']) then
     begin
       case FCurrent^ of

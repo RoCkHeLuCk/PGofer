@@ -10,7 +10,6 @@ type
   TLinkThread = class(TThread)
   private
     FLink: TPGLink;
-    FConsoleMessage: Boolean;
     FParameter: string;
     FRunAdmin: Boolean;
     FSingleInstance: Boolean;
@@ -61,8 +60,6 @@ begin
   Self.Priority := tpIdle;
 
   FLink := ALink;
-  FConsoleMessage := TPGKernel.ConsoleMessage;
-
   FParameter:= AParameter;
   FRunAdmin:= ARunAdmin;
   FSingleInstance:= ASingleInstance;
@@ -87,7 +84,7 @@ begin
 
   if FSingleInstance and FLink.isRunning then
   begin
-    TPGKernel.ConsoleTr('Error_Link_SingleInstance',[FLink.Name], True, FConsoleMessage);
+    TPGKernel.LogTr(pgLogWarning, 'LinkSingleInstance', [FLink.Name], True);
     FLink.CanExecute := False;
   end;
 
@@ -155,7 +152,7 @@ begin
       ProcessInfo) then
     begin
       pBuffer := AllocMem(CReadBuffer + 1);
-      TPGKernel.ConsoleTr('Link ' + FLink.Name + ' : ', True, FConsoleMessage);
+      TPGKernel.LogTr(pgLogInfo, 'LinkPipeLine', [FLink.Name], True);
 
       repeat
         dRunning := WaitForSingleObject(ProcessInfo.hProcess, 100);
@@ -165,7 +162,7 @@ begin
           pBuffer[dRead] := #0;
 
           OemToAnsi(pBuffer, pBuffer);
-          TPGKernel.ConsoleTr(string(pBuffer), False, FConsoleMessage);
+          TPGKernel.Log( string(pBuffer), False, True);
         until (dRead < CReadBuffer);
       until (dRunning <> WAIT_TIMEOUT);
 
@@ -215,23 +212,10 @@ begin
   begin
     ShellExec();
   end else begin
-    if ReturnCode <> 0 then
+    TPGKernel.SetWinCode(ReturnCode);
+    if (FLink.ScriptAfter <> '') or (not Self.FreeOnTerminate) then
     begin
-      TPGKernel.ConsoleTr(
-        'Link ' + FLink.Name + ' : ' + SysErrorMessage(ReturnCode),
-        True,
-        FConsoleMessage
-      );
-    end else begin
-      TPGKernel.ConsoleTr(
-        'Link ' + FLink.Name + ' : Ok: File Executed.',
-        True,
-        FConsoleMessage
-      );
-      if (FLink.ScriptAfter <> '') or (not Self.FreeOnTerminate) then
-      begin
-        while WaitForSingleObject(ProcessInfo.hProcess, 500) <> WAIT_OBJECT_0 do;
-      end;
+      while WaitForSingleObject(ProcessInfo.hProcess, 500) <> WAIT_OBJECT_0 do;
     end;
   end;
 
@@ -242,7 +226,6 @@ end;
 procedure TLinkThread.ShellExec();
 var
   ShellExecuteInfoW: TShellExecuteInfo;
-  sText: string;
 begin
   FillChar(ShellExecuteInfoW, SizeOf(TShellExecuteInfoW), #0);
 
@@ -262,10 +245,7 @@ begin
     SetPriorityClass(ShellExecuteInfoW.hProcess, GetProcessPri(FLink.Priority));
   end;
 
-  sText := GetShellExMSGToStr(ShellExecuteInfoW.hInstApp);
-  if sText <> '' then
-    TPGKernel.ConsoleTr('Link ' + FLink.Name + ' : ' + sText, True,
-      FConsoleMessage);
+  TPGKernel.SetWinCode(ShellExecuteInfoW.hInstApp);
 
   if (FLink.ScriptAfter <> '') or (not Self.FreeOnTerminate) then
   begin

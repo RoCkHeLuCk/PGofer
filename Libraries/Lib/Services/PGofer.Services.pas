@@ -8,51 +8,21 @@ uses
 type
   {$M+}
   [TPGClassReg('Commands')]
-  [TPGAboutAttribute('Advanced Windows Service Management')]
-  [TPGAboutAttribute('Allows control of local or remote services.')]
   TPGService = class( TPGItemClass )
   private
     FMachineName: string;
-    FLastError: string;
-    procedure CheckResult(const ASuccess: Boolean; const AService: string);
   public
     constructor Create(const AItemDad: TPGItem; const AName: string = '' ); override;
   published
-    property LastError: string read FLastError;
-
-    [TPGAboutAttribute('Target Computer Name or IP Address.')]
-    [TPGAboutAttribute('Leave empty for Localhost.')]
     property MachineName: string read FMachineName write FMachineName;
-
-    [TPGAboutAttribute('Creates a new Service. Returns the Service Handle.')]
-    [TPGAboutAttribute('Params: ServiceName, DisplayName, ExePath')]
     function Created( const AService, ADisplayName, APathFile: string ): Cardinal;
-
-    [TPGAboutAttribute('Deletes an existing Service. Returns True on success.')]
-    [TPGAboutAttribute('Params: ServiceName')]
     function Delete( const AService: string ): Boolean;
-
-    [TPGAboutAttribute('Gets Startup Type. Supports Wildcards (*). Returns Byte or Array of Bytes.')]
     function GetConfig( const AService: string ): TValue;
-
-    [TPGAboutAttribute('Gets the service description text. Supports Wildcards (*). Returns String or Array of Strings.')]
     function GetDescription( const AService: string ): TValue;
-
-    [TPGAboutAttribute('Gets Current Status. Supports Wildcards (*). Returns Byte or Array of Bytes.')]
     function GetState( const AService: string ): TValue;
-
-    [TPGAboutAttribute('Sets Startup Type. Values: 2=Auto, 3=Manual, 4=Disabled. Supports Wildcards (*).')]
     function SetConfig( const AService: string; const AConfig: Byte ): Boolean;
-
-    [TPGAboutAttribute('Sets the service description text. Supports Wildcards (*).')]
     function SetDescription( const AService, ADescription: string ): Boolean;
-
-    [TPGAboutAttribute('Controls Service State. Action: 1=Stop, 4=Start/Continue, 7=Pause. Supports Wildcards (*).')]
     function SetState( const AService: string; const AControl: Byte ): Boolean;
-
-    [TPGAboutAttribute('Waits for service(s) to reach a specific state. Supports Wildcards (*).')]
-    [TPGAboutAttribute('Params: ServiceName, TargetState=4 (1=Stop, 4=Run), TimeoutMs=2000')]
-    [TPGAboutAttribute('Returns True if state reached, False if Timeout.')]
     function WaitFor( const AService: string; const AState: Byte = 4; const ATimeout: Cardinal = 2000 ): Boolean;
   end;
   {$TYPEINFO ON}
@@ -69,24 +39,11 @@ constructor TPGService.Create(const AItemDad: TPGItem; const AName: string = '' 
 begin
   inherited Create( AItemDad, AName );
   FMachineName := '';
-  FLastError := '';
-end;
-
-procedure TPGService.CheckResult(const ASuccess: Boolean; const AService: string);
-begin
-  if not ASuccess then
-  begin
-    FLastError := ServiceGetLastErrorMessage;
-    TPGKernel.Console('Error Service: Failed on [%s] - %s', [AService, FLastError]);
-  end else begin
-    FLastError := '';
-  end;
 end;
 
 function TPGService.Created( const AService, ADisplayName, APathFile: string ): Cardinal;
 begin
   Result := ServiceCreate( FMachineName, AService, ADisplayName, APathFile );
-  CheckResult(Result > 0, AService);
 end;
 
 function TPGService.Delete( const AService: string ): Boolean;
@@ -100,7 +57,6 @@ begin
   for NomeReal in Lista do
   begin
     Res := ServiceDelete( FMachineName, NomeReal );
-    CheckResult(Res, NomeReal);
     if not Res then Result := False;
   end;
 end;
@@ -176,7 +132,6 @@ begin
   for NomeReal in Lista do
   begin
     Res := ServiceSetConfig( FMachineName, NomeReal, AConfig );
-    CheckResult(Res, NomeReal);
     if not Res then Result := False;
   end;
 end;
@@ -195,7 +150,6 @@ begin
   for NomeReal in Lista do
   begin
     Res := ServiceSetDescription( FMachineName, NomeReal, ADescription );
-    CheckResult(Res, NomeReal);
     if not Res then Result := False;
   end;
 end;
@@ -214,7 +168,6 @@ begin
   for NomeReal in Lista do
   begin
     Res := ServiceSetState( FMachineName, NomeReal, AControl );
-    CheckResult(Res, NomeReal);
     if not Res then Result := False;
   end;
 end;
@@ -235,7 +188,7 @@ begin
   begin
     if ServiceGetState( FMachineName, NomeReal ) <> AState then
     begin
-      CheckResult(ServiceSetState( FMachineName, NomeReal, AState ), NomeReal);
+      //????
     end;
   end;
 
@@ -264,8 +217,7 @@ begin
 
   if not Result then
   begin
-    FLastError := 'Timeout atingido aguardando mudança de estado.';
-    TPGKernel.Console('Error Service: Timeout on [%s] - %s', [AService, FLastError]);
+    TPGKernel.LogTr(pgLogError, 'ServiceTimeout', [AService], True);
   end;
 end;
 

@@ -1,10 +1,10 @@
 inherited PGHotKeyFrame: TPGHotKeyFrame
-  Height = 358
+  Height = 394
   OnExit = MmoHotKeysExit
-  ExplicitHeight = 358
+  ExplicitHeight = 394
   object sptScript: TSplitter [0]
     Left = 0
-    Top = 279
+    Top = 294
     Width = 400
     Height = 6
     Cursor = crVSplit
@@ -13,19 +13,19 @@ inherited PGHotKeyFrame: TPGHotKeyFrame
     ExplicitTop = 176
   end
   inherited grbAbout: TGroupBox
-    Top = 288
-    Height = 60
-    ExplicitTop = 288
-    ExplicitHeight = 60
+    Top = 303
+    Height = 81
+    ExplicitTop = 303
+    ExplicitHeight = 81
     inherited mmoAbout: TMemoEx
-      Height = 23
-      ExplicitHeight = 23
+      Height = 44
+      ExplicitHeight = 44
     end
   end
   object GrbScript: TGroupBox [2]
     AlignWithMargins = True
     Left = 3
-    Top = 156
+    Top = 171
     Width = 394
     Height = 120
     Align = alTop
@@ -54,12 +54,12 @@ inherited PGHotKeyFrame: TPGHotKeyFrame
     end
   end
   inherited pnlItem: TPanel
-    Height = 153
+    Height = 168
     Anchors = []
-    ExplicitHeight = 153
+    ExplicitHeight = 168
     DesignSize = (
       400
-      153)
+      168)
     object LblDetect: TLabel [0]
       Left = 110
       Top = 118
@@ -159,10 +159,19 @@ inherited PGHotKeyFrame: TPGHotKeyFrame
       TabOrder = 5
       OnClick = CkbDisabledClick
     end
+    object CkbStrictOrder: TCheckBoxEx
+      Left = 295
+      Top = 147
+      Width = 97
+      Height = 17
+      Caption = 'StrictOrder'
+      TabOrder = 6
+      OnClick = CkbStrictOrderClick
+    end
   end
   inherited sptAbout: TPanel
-    Top = 351
+    Top = 387
     TabOrder = 3
-    ExplicitTop = 351
+    ExplicitTop = 387
   end
 end

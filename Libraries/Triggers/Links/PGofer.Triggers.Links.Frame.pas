@@ -194,14 +194,14 @@ procedure TPGLinkFrame.EdtScriptAfterKeyUp( Sender: TObject; var Key: Word;
   Shift: TShiftState );
 begin
   if Self.Loading then Exit;
-  Item.ScriptAfter := EdtScriptAfter.Lines.Text;
+  Item.ScriptAfter := EdtScriptAfter.Text;
 end;
 
 procedure TPGLinkFrame.EdtScriptBeforeKeyUp( Sender: TObject; var Key: Word;
   Shift: TShiftState );
 begin
   if Self.Loading then Exit;
-  Item.ScriptBefor := EdtScriptBefore.Lines.Text;
+  Item.ScriptBefor := EdtScriptBefore.Text;
 end;
 
 end.

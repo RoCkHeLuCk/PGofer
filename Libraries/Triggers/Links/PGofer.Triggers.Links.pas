@@ -8,7 +8,6 @@ uses
   PGofer.Triggers;
 
 type
-  {$M+}
   [TPGClassReg('Defines', 'LinkDef')]
   TPGLink = class( TPGItemTrigger )
   private
@@ -27,9 +26,9 @@ type
     function GetDirExist(): Boolean;
     function GetFileExist(): Boolean;
     function GetFileRepeat(): Boolean;
-    function GetScriptAfter: string;
-    function GetScriptBefor: string;
-    function GetIsRunning: Boolean;
+    function GetScriptAfter(): string;
+    function GetScriptBefor(): string;
+    function GetIsRunning(): Boolean;
     procedure SetScriptAfter(const AValue: string );
     procedure SetScriptBefor(const AValue: string );
     procedure SetFileName(const Value: string);
@@ -67,7 +66,6 @@ type
     property CanExecute: Boolean read FCanExecute write FCanExecute;
     property isRunning: Boolean read GetIsRunning;
   end;
-  {$TYPEINFO ON}
 
   procedure Initialize();
   procedure Finalize();

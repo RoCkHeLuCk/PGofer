@@ -134,7 +134,11 @@ begin
 
     if AGrammar.Match(pgkAssign) or AGrammar.Match(pgkEqual) then
     begin
-      if FIsConstant then begin AGrammar.Error('Error_Interpreter_Const', []); Exit; end;
+      if FIsConstant then
+      begin
+        TPGKernel.LogTr(pgLogError, 'Const', [], True);
+        Exit;
+      end;
       AGrammar.Next;
       Expression(AGrammar);
       LNewVal := AGrammar.Stack.Pop;
@@ -154,7 +158,8 @@ begin
   // --- ATRIBUIÇÃO OU LEITURA ---
   else if AGrammar.Match(pgkAssign) then
   begin
-    if FIsConstant then AGrammar.Error('Error_Interpreter_Const', [])
+    if FIsConstant then
+      TPGKernel.LogTr(pgLogError, 'Const', [], True)
     else begin
       AGrammar.Next;
       Expression(AGrammar);
@@ -205,7 +210,7 @@ begin
       TPGVariant.Create(ANivel, LTitle, LValue, AIsConstant)
     end else begin
       TPGVariant(LID).Value := LValue;
-      AGrammar.Msg('Warning_Interpreter_Redeclare', [LTitle]);
+      TPGKernel.LogTr(pgLogWarning, 'Redeclare', [], True);
     end;
 
     if AGrammar.Match(pgkComma) then
@@ -215,7 +220,7 @@ begin
     end;
   end
   else
-    AGrammar.Error('Error_Interpreter_Id', []);
+    TPGKernel.LogTr(pgLogError, 'Id', [LTitle], True);
 end;
 
 procedure TPGVariantDeclare.Execute(const AGrammar: TPGGrammar);

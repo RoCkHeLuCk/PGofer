@@ -3,78 +3,118 @@
 interface
 
 uses
-  System.Classes, System.SyncObjs, System.Generics.Collections, System.Rtti;
+  System.Classes, System.SyncObjs,
+  System.Generics.Collections, System.Rtti, System.JSON;
 
 const
   LOW_STRING = low( string );
 
 type
-  TPGConsoleNotify = procedure(const AValue: string; const ANewLine, AShow: Boolean) of object;
+  TPGLogType = ( pgLogInherit, pgLogInfo, pgLogOk, pgLogWarning, pgLogDebug, pgLogError);
+  TPGLogFilter = set of TPGLogType;
+  TPGLogNotify = procedure(const AValue: string; const AShow: Boolean) of object;
+
+  IPGContext = interface
+    ['{8A2B3C4D-5E6F-4A1B-BCDE-F1234567890A}']
+    function GetContextName: string;
+    function GetContextCoordinates: string;
+    function GetContextFilter: TPGLogFilter;
+    procedure SetError();
+  end;
 
   TPGKernel = class
   private
+    class var FFinalized: Boolean;
+
     //RTTI
     class var FRttiContext: TRttiContext;
 
     //Environments
-    class var FPathCurrent: String;
-    class var FPathData: String;
-    class var FPathIcon: String;
+    class var FPGoferPath: String;
+    class var FDataPath: String;
+    class var FIconPath: String;
 
-    class var FFinalized: Boolean;
-    class var FConsoleMessage: Boolean;
+    //Format
     class var FReplyFormat: String;
     class var FReplyPrefix: Boolean;
     class var FLoopLimit: Cardinal;
     class var FReportMemoryLeaks: Boolean;
 
-    //Console
-    type TConsoleBuffer = record
+    //LOG
+    type TLogBuffer = record
       Msg: string;
       IsNewLine: Boolean;
       IsShow: Boolean;
     end;
-    class var FConsoleBuffer: TQueue<TConsoleBuffer>;
-    class var FConsoleNotify: TPGConsoleNotify;
-    class var FConsoleFlush: Boolean;
-    class var FConsoleLock: TCriticalSection;
-    class procedure ConsoleFlush(); static;
-    class procedure SetConsoleNotify(AValue: TPGConsoleNotify); static;
-    class procedure ConsoleLocked();
-    class procedure ConsoleUnlocked();
+    class var FLogFilter: TPGLogFilter;
+    class var FLogBuffer: TQueue<TLogBuffer>;
+    class var FLogNotify: TPGLogNotify;
+    class var FLogFlush: Boolean;
+    class var FLogLock: TCriticalSection;
+    class var FLogScoops: array[TPGLogType] of TJSONObject;
 
-    //Translate
-    class var FLanguageFile: String;
-    class procedure SetLanguageFile(const AValue: String); static;
-    class var FTranslate: TDictionary<string, string>;
+    class function GetLogScoop(const ALogType: TPGLogType; out ATypeName: string): TJSONObject; static;
+    class procedure LogFlush(); static;
+    class procedure LogSetNotify(AValue: TPGLogNotify); static;
+    class procedure LogLocked(); static;
+    class procedure LogUnlocked(); static;
+
+    //Language
+    class var FLanguageJSON: TJSONObject;
+    class var FLanguageName: String;
+    class procedure LanguageSetFileName(const AFileName: String);
   public
     //RTTI
     class property RttiContext: TRttiContext read FRttiContext;
 
     //Environments
     class property Finalized: Boolean read FFinalized;
-    class property PathCurrent: String read FPathCurrent;
-    class property PathData: String read FPathData;
-    class property PathIcon: String read FPathIcon;
-    class property LanguageFile: String read FLanguageFile write SetLanguageFile;
-    class property ReportMemoryLeaks: Boolean read FReportMemoryLeaks write FReportMemoryLeaks;
+    class property PGoferPath: String read FPGoferPath;
+    class property DataPath: String read FDataPath;
+    class property IconPath: String read FIconPath;
+    class property LanguageName: String read FLanguageName;
     class property LoopLimit: Cardinal read FLoopLimit write FLoopLimit;
     class property ReplyFormat: String read FReplyFormat write FReplyFormat;
     class property ReplyPrefix: Boolean read FReplyPrefix write FReplyPrefix;
-    class property ConsoleMessage: Boolean read FConsoleMessage write FConsoleMessage;
+    class property ReportMemoryLeaks: Boolean read FReportMemoryLeaks write FReportMemoryLeaks;
 
-    //Console
-    class property ConsoleNotify: TPGConsoleNotify read FConsoleNotify write SetConsoleNotify;
-    class procedure Console(const AValue: string; ANewLine: Boolean = True; AShow: Boolean = True); overload; static;
-    class procedure Console(const AKey: string; const AArgs: array of const; ANewLine: Boolean = True; AShow: Boolean = True); overload; static;
+    // Gestão de Erros Windows (WinAPI/HRESULT)
+    class procedure ClearWinCode(); static;
+    class procedure SetWinCode(const ACode: Cardinal); static;
+    class function GetWinCode(): Cardinal; static;
+    class function LastWinMessage(): string; static;
+
+    //LogSend
+    class property LogFilter: TPGLogFilter read FLogFilter write FLogFilter;
+    class property LogNotify: TPGLogNotify read FLogNotify write LogSetNotify;
+
+    class procedure Log(
+            const AValue: string;
+            const ANewLine: Boolean = True;
+            const AShow: Boolean = True
+          ); static;
+    class procedure LogTr(
+            const ALogType: TPGLogType;
+            const AKey: string;
+            const AArgs: array of const;
+            const ANewLine: Boolean
+          ); static;
 
     //Translate
-    class procedure LoadTranslateFile(const AFileName: string);
-    class function Translate(const AValue: string): string; overload; static;
-    class function Translate(const AKey: string; const AArgs: array of const): string; overload; static;
-    //console translate
-    class procedure ConsoleTr(const AValue: string; ANewLine: Boolean = True; AShow: Boolean = True); overload; static;
-    class procedure ConsoleTr(const AKey: string; const AArgs: array of const; ANewLine: Boolean = True; AShow: Boolean = True); overload; static;
+    class function LanguageGetPath(
+            const APath: string;
+            const ANode: TJSONValue = nil
+          ): TJSONValue; static;
+    class function Translate(
+            const AValue: string;
+            const ANode: TJSONValue = nil
+          ): string; overload; static;
+    class function Translate(
+            const AKey: string;
+            const AArgs: array of const;
+            const ANode: TJSONValue = nil
+          ): string; overload; static;
+
     //Standards
     class function IfThen<T>(const ACondition: Boolean; const ATrue, AFalse: T): T; static; inline;
   end;
@@ -87,29 +127,6 @@ type
     constructor Create(const APath: string; const AName: string = '');
     property Path: string read FPath;
     property Name: string read FName;
-  end;
-
-  TPGAboutAttribute = class(TCustomAttribute)
-  private
-    FText: string;
-  public
-    constructor Create(const AArgs: string); overload;
-    property Text: string read FText;
-    class function GetFromRtti(ARttiObject: TRttiObject): string; static;
-    class function GetFromClass(AClass: TClass): string; static;
-    class function GetFromProperty(AProp: TRttiProperty): string; static;
-    class function GetFromMethod(AMethod: TRttiMethod): string; static;
-    class function GetFromParameter(AParameter: TRttiParameter): string; static;
-  end;
-
-  TPGArgsAttribute = class(TCustomAttribute)
-  private
-    FArgs: TArray<string>;
-  public
-    constructor Create(const AArgs: String); overload;
-    property Args: TArray<string> read FArgs;
-    class function GetFromRtti(ARttiObject: TRttiObject): TArray<string>; static;
-    class function GetFromClass(AClass: TClass): TArray<string>; static;
   end;
 
   procedure Initialize();
@@ -127,48 +144,63 @@ type
   function ValueAdd(const AV1, AV2: TValue): TValue;
   function ValueAlign(const AValue: TValue; ATargetType: TRttiType): TValue;
 
+threadvar
+  CurrentContext: IPGContext;
+  LastWinCode: Cardinal;
+
 implementation
 
 uses
-  System.SysUtils, System.IOUtils, System.JSON, System.TypInfo,
+  System.SysUtils, System.IOUtils, System.TypInfo, System.JSON.Readers,
   Winapi.Windows,
   PGofer.Files.Controls;
 
 procedure Initialize();
+var
+  LLanguageFile: String;
 begin
   TPGKernel.FFinalized := False;
   System.SysUtils.FormatSettings.DecimalSeparator := '.';
-  //var
-  TPGKernel.FConsoleLock := TCriticalSection.Create();
-  TPGKernel.FRttiContext := TRttiContext.Create;
-  TPGKernel.FPathCurrent := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
-  TPGKernel.FPathData := TPGKernel.FPathCurrent + 'Data\';
-  if not DirectoryExistsEx(TPGKernel.FPathData) then
-     MkDir(TPGKernel.FPathData);
 
-  {$IFDEF DEBUG}
-    TPGKernel.FPathIcon := TPGKernel.FPathCurrent + '..\..\..\..\Documents\Imagens\Icons\';
-  {$ELSE}
-    TPGKernel.FPathIcon := TPGKernel.FPathCurrent + 'Icons\';
-  {$ENDIF}
+  //Var
+  TPGKernel.FLogLock := TCriticalSection.Create();
+  TPGKernel.FRttiContext := TRttiContext.Create;
+  TPGKernel.FPGoferPath := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
   TPGKernel.FReportMemoryLeaks := False;
   TPGKernel.FLoopLimit := 1000000;
   TPGKernel.FReplyFormat := '';
   TPGKernel.FReplyPrefix := False;
-  TPGKernel.FConsoleMessage := True;
 
-  //console
-  TPGKernel.FConsoleBuffer := TQueue<TPGKernel.TConsoleBuffer>.Create;
-  TPGKernel.FConsoleFlush := False;
-  TPGKernel.FConsoleNotify := nil;
+  //Log
+  TPGKernel.FLogFilter := [pgLogInfo, pgLogOk, pgLogWarning, pgLogDebug, pgLogError];
+  TPGKernel.FLogBuffer := TQueue<TPGKernel.TLogBuffer>.Create;
+  TPGKernel.FLogFlush := False;
+  TPGKernel.FLogNotify := nil;
+
+  //Data Folder
+  if (not FindCmdLineSwitch('Data', TPGKernel.FDataPath, True)) then
+    TPGKernel.FDataPath := TPGKernel.FPGoferPath + 'Data\';
+
+  if not DirectoryExistsEx(TPGKernel.FDataPath) then
+     MkDir(TPGKernel.FDataPath);
+
+  //Icons Folder
+  {$IFDEF DEBUG}
+    TPGKernel.FIconPath := TPGKernel.FPGoferPath + '..\..\..\..\Documents\Imagens\Icons\';
+  {$ELSE}
+    if (not FindCmdLineSwitch('Icons', TPGKernel.FPathIcon, True)) then
+      TPGKernel.FPathIcon := TPGKernel.FPGoferPath + 'Icons\';
+  {$ENDIF}
 
   //translate
-  TPGKernel.FTranslate := TDictionary<string, string>.Create;
+  TPGKernel.FLanguageJSON := nil;
   {$IFDEF DEBUG}
-    TPGKernel.SetLanguageFile(TPGKernel.FPathCurrent + '..\..\..\..\Documents\Languages\Language.json');
+    LLanguageFile := TPGKernel.FPGoferPath + '..\..\..\..\Documents\Languages\Language.json';
   {$ELSE}
-    TPGKernel.SetLanguageFile(TPGKernel.FPathCurrent + 'Language.json');
+    if (not FindCmdLineSwitch('Language', LLanguageFile, True)) then
+      LLanguageFile := TPGKernel.FPGoferPath + 'Language.json';
   {$ENDIF}
+  TPGKernel.LanguageSetFileName( LLanguageFile );
 end;
 
 procedure BeforeFinalize();
@@ -177,63 +209,87 @@ begin
 end;
 
 procedure Finalize();
+var
+  LType: TPGLogType;
 begin
-  TPGKernel.FConsoleFlush := False;
-  TPGKernel.FConsoleNotify := nil;
-  TPGKernel.FConsoleBuffer.Free;
-  TPGKernel.FConsoleBuffer := nil;
-  TPGKernel.FConsoleLock.Free;
-  TPGKernel.FConsoleLock := nil;
-  TPGKernel.FTranslate.Free;
-  TPGKernel.FTranslate := nil;
-  TPGKernel.FRttiContext.Free;
+  for LType := Low(TPGLogType) to High(TPGLogType) do
+    TPGKernel.FLogScoops[LType] := nil;
+  TPGKernel.FLogFilter := [];
 
-  {$IFDEF DEBUG}
-    TPGKernel.FRttiContext := Default(TRttiContext);
-  {$ENDIF}
+  TPGKernel.FLogFlush := False;
+  TPGKernel.FLogNotify := nil;
+  TPGKernel.FLogBuffer.Free;
+  TPGKernel.FLogBuffer := nil;
+  TPGKernel.FLogLock.Free;
+  TPGKernel.FLogLock := nil;
+  TPGKernel.FLanguageJSON.Free;
+  TPGKernel.FLanguageJSON := nil;
+  TPGKernel.FRttiContext.Free;
+  TPGKernel.FRttiContext := Default(TRttiContext);
 end;
 
 { TPGKernel }
 
-class procedure TPGKernel.ConsoleLocked;
+class procedure TPGKernel.ClearWinCode();
 begin
-  if TPGKernel.FFinalized
-  or (not Assigned(TPGKernel.FConsoleLock)) then
-    Exit;
-
-  TPGKernel.FConsoleLock.Acquire;
+  LastWinCode := 0;
 end;
 
-class procedure TPGKernel.ConsoleUnlocked;
+class procedure TPGKernel.SetWinCode(const ACode: Cardinal);
 begin
-  if TPGKernel.FFinalized
-  or (not Assigned(TPGKernel.FConsoleLock)) then
-    Exit;
-
-  TPGKernel.FConsoleLock.Release;
+  LastWinCode := ACode;
 end;
 
-class procedure TPGKernel.ConsoleFlush();
+class function TPGKernel.GetWinCode(): Cardinal;
+begin
+  Result := LastWinCode;
+end;
+
+class function TPGKernel.LastWinMessage(): string;
+begin
+  if LastWinCode = 0 then Result := ''
+  else Result := System.SysUtils.SysErrorMessage(LastWinCode);
+end;
+
+class procedure TPGKernel.LogLocked;
+begin
+  if TPGKernel.FFinalized
+  or (not Assigned(TPGKernel.FLogLock)) then
+    Exit;
+
+  TPGKernel.FLogLock.Acquire;
+end;
+
+class procedure TPGKernel.LogUnlocked;
+begin
+  if TPGKernel.FFinalized
+  or (not Assigned(TPGKernel.FLogLock)) then
+    Exit;
+
+  TPGKernel.FLogLock.Release;
+end;
+
+class procedure TPGKernel.LogFlush();
 var
   LBatchText: TStringBuilder;
-  LItem: TConsoleBuffer;
+  LItem: TLogBuffer;
   LCount: Integer;
 begin
-  if TPGKernel.FFinalized or (not Assigned(FConsoleNotify)) or
-     (not Assigned(FConsoleLock)) then
+  if TPGKernel.FFinalized or (not Assigned(FLogNotify)) or
+     (not Assigned(FLogLock)) then
   begin
-    FConsoleFlush := False;
+    TPGKernel.FLogFlush := False;
     Exit;
   end;
 
   LBatchText := TStringBuilder.Create;
   try
-    TPGKernel.ConsoleLocked;
+    TPGKernel.LogLocked;
     try
       LCount := 0;
-      while (FConsoleBuffer.Count > 0) and (LCount < 100) do
+      while (TPGKernel.FLogBuffer.Count > 0) and (LCount < 100) do
       begin
-        LItem := FConsoleBuffer.Dequeue;
+        LItem := TPGKernel.FLogBuffer.Dequeue;
         if LItem.IsShow then
         begin
           LBatchText.Append(LItem.Msg);
@@ -243,161 +299,269 @@ begin
         Inc(LCount);
       end;
 
-      if FConsoleBuffer.Count > 0 then
-        TThread.Queue(nil, ConsoleFlush)
+      if TPGKernel.FLogBuffer.Count > 0 then
+        TThread.Queue(nil, LogFlush)
       else
-        FConsoleFlush := False;
+        TPGKernel.FLogFlush := False;
     finally
-      TPGKernel.ConsoleUnlocked;
+      TPGKernel.LogUnlocked;
     end;
 
     if (LBatchText.Length > 0) then
-      FConsoleNotify(LBatchText.ToString, False, True);
+      TPGKernel.FLogNotify(LBatchText.ToString, True);
 
   finally
     LBatchText.Free;
   end;
 end;
 
-class procedure TPGKernel.SetConsoleNotify(AValue: TPGConsoleNotify);
+class procedure TPGKernel.LogSetNotify(AValue: TPGLogNotify);
 begin
   if TPGKernel.FFinalized
-  or (not Assigned(TPGKernel.FConsoleLock)) then
+  or (not Assigned(TPGKernel.FLogLock)) then
   begin
-    FConsoleNotify := AValue;
+    TPGKernel.FLogNotify := AValue;
     Exit;
   end;
 
-  TPGKernel.ConsoleLocked;
+  TPGKernel.LogLocked;
   try
-    FConsoleNotify := AValue;
-    if Assigned(FConsoleNotify) and (FConsoleBuffer.Count > 0) then
+    TPGKernel.FLogNotify := AValue;
+    if Assigned(TPGKernel.FLogNotify) and (TPGKernel.FLogBuffer.Count > 0) then
     begin
-      if not FConsoleFlush then
+      if not TPGKernel.FLogFlush then
       begin
-        FConsoleFlush := True;
-        RunInMainThread(ConsoleFlush, False);
+        TPGKernel.FLogFlush := True;
+        RunInMainThread(LogFlush, False);
       end;
     end;
   finally
-    TPGKernel.ConsoleUnlocked;
+    TPGKernel.LogUnlocked;
   end;
 end;
 
-class procedure TPGKernel.Console(const AValue: string; ANewLine, AShow: Boolean);
+class function TPGKernel.GetLogScoop(const ALogType: TPGLogType; out ATypeName: string): TJSONObject;
 var
-  LItem: TConsoleBuffer;
+  LJSON: TJSONValue;
+begin
+  ATypeName := GetEnumName(TypeInfo(TPGLogType), Ord(ALogType)).Substring(5);
+  if Assigned(TPGKernel.FLogScoops[ALogType]) then
+    Exit(TPGKernel.FLogScoops[ALogType]);
+
+  LJSON := TPGKernel.LanguageGetPath(ATypeName, nil);
+  if Assigned(LJSON) and (LJSON is TJSONObject) then
+    FLogScoops[ALogType] := TJSONObject(LJSON)
+  else
+    FLogScoops[ALogType] := nil;
+
+  Result := FLogScoops[ALogType];
+end;
+
+class procedure TPGKernel.Log(const AValue: string; const ANewLine, AShow: Boolean);
+var
+  LItem: TLogBuffer;
 begin
   if TPGKernel.FFinalized
-  or (not Assigned(TPGKernel.FConsoleLock))
-  or (not Assigned(TPGKernel.FConsoleBuffer)) then
+  or (not Assigned(TPGKernel.FLogLock))
+  or (not Assigned(TPGKernel.FLogBuffer)) then
     Exit;
 
   LItem.Msg := AValue;
   LItem.IsNewLine := ANewLine;
   LItem.IsShow := AShow;
 
-  TPGKernel.ConsoleLocked;
+  TPGKernel.LogLocked;
   try
-    TPGKernel.FConsoleBuffer.Enqueue(LItem);
-    if not TPGKernel.FConsoleFlush then
+    TPGKernel.FLogBuffer.Enqueue(LItem);
+    if not TPGKernel.FLogFlush then
     begin
-      TPGKernel.FConsoleFlush := True;
-      RunInMainThread(ConsoleFlush, False);
+      TPGKernel.FLogFlush := True;
+      RunInMainThread(TPGKernel.LogFlush, False);
     end;
   finally
-    TPGKernel.ConsoleUnlocked;
+    TPGKernel.LogUnlocked;
   end;
 end;
 
-class procedure TPGKernel.Console(const AKey: string; const AArgs: array of const; ANewLine, AShow: Boolean);
+class procedure TPGKernel.LogTr(
+        const ALogType: TPGLogType;
+        const AKey: string;
+        const AArgs: array of const;
+        const ANewLine: Boolean
+      );
 var
-  LValue: string;
+  LMsg, LPrefix, LTypeName: string;
+  LFilter: TPGLogFilter;
+  LScoop: TJSONObject;
+  LShow: Boolean;
 begin
-  try
-    LValue := Format(AKey, AArgs);
-  except
-    TPGKernel.Console('Error Kernel: Format Key "'+AKey+'"!');
+  // Calculo do Filtro
+  if Assigned(CurrentContext) then
+    LFilter := CurrentContext.GetContextFilter
+  else
+    LFilter := [pgLogInherit];
+
+  if pgLogInherit in LFilter then
+    LFilter := TPGKernel.LogFilter;
+
+  LShow := (ALogType in LFilter);
+
+  // Tradução
+  LScoop := TPGKernel.GetLogScoop(ALogType, LTypeName);
+  LMsg := TPGKernel.Translate(AKey, AArgs, LScoop);
+
+  //Formatação
+  if Assigned(CurrentContext) then
+  begin
+    LPrefix := Format('{%s} %s [%s]: ', [
+      LTypeName,
+      CurrentContext.GetContextName,
+      CurrentContext.GetContextCoordinates
+    ]);
+    if ALogType = pgLogError then
+       CurrentContext.SetError();
+  end else begin
+    LPrefix := Format('{%s} System: ', [LTypeName]);
   end;
-  TPGKernel.Console(LValue, ANewLine, AShow);
+
+  TPGKernel.Log(LPrefix + LMsg, ANewLine, LShow);
 end;
 
-class procedure TPGKernel.ConsoleTr(const AValue: string; ANewLine, AShow: Boolean);
-begin
-   TPGKernel.Console( TPGKernel.Translate(AValue), ANewLine, AShow);
-end;
-
-class procedure TPGKernel.ConsoleTr(const AKey: string; const AArgs: array of const; ANewLine,
-  AShow: Boolean);
-begin
-   TPGKernel.Console( TPGKernel.Translate(AKey, AArgs), ANewLine, AShow);
-end;
-
-class procedure TPGKernel.SetLanguageFile(const AValue: String);
-begin
-  FLanguageFile := AValue;
-  TPGKernel.LoadTranslateFile( FLanguageFile );
-end;
-
-class procedure TPGKernel.LoadTranslateFile(const AFileName: string);
+class procedure TPGKernel.LanguageSetFileName(const AFileName: String);
 var
-  JSONObject: TJSONObject;
-  JSONValue: TJSONValue;
-  JSONPair: TJSONPair;
-  Content: string;
+  LJSONValue: TJSONValue;
+  LContent: string;
 begin
-  if TPGKernel.FFinalized
-  or (not Assigned(TPGKernel.FTranslate)) then
+  if TPGKernel.FFinalized then
     Exit;
 
-  FTranslate.Clear;
-  if FileExistsEx(AFileName) then
+  if Assigned(TPGKernel.FLanguageJSON) then
   begin
-    Content := TFile.ReadAllText(AFileName, TEncoding.UTF8);
-    if Content = '' then Exit;
-    JSONValue := TJSONObject.ParseJSONValue(Content);
-    if Assigned(JSONValue) then
+     TPGKernel.FLanguageJSON.Free;
+     TPGKernel.FLanguageJSON := nil;
+     TPGKernel.FLanguageName := '';
+  end;
+
+  if (not FileExistsEx(AFileName)) then
+  begin
+    TPGKernel.LogTr(pgLogError, 'Language File missing "%s".',[AFileName], True);
+    Exit;
+  end;
+
+  LContent := TFile.ReadAllText(AFileName, TEncoding.UTF8).Trim;
+  if LContent = '' then
+  begin
+    TPGKernel.LogTr(pgLogError, 'Language File Empty "%s".',[AFileName], True);
+    Exit;
+  end;
+
+  LJSONValue := TJSONObject.ParseJSONValue(LContent);
+  if Assigned(LJSONValue) and (LJSONValue is TJSONObject) then
+  begin
+    TPGKernel.FLanguageJSON := TJSONObject(LJSONValue);
+    if TPGKernel.FLanguageJSON.TryGetValue('Language',LJSONValue)
+    and Assigned(LJSONValue)
+    and (LJSONValue is TJSONObject)
+    and TJSONObject(LJSONValue).TryGetValue('Name',LJSONValue)
+    and Assigned(LJSONValue) then
     begin
-      try
-        if (JSONValue is TJSONObject) then
-        begin
-          JSONObject := TJSONObject(JSONValue);
-          for JSONPair in JSONObject do
-          begin
-            FTranslate.AddOrSetValue(
-              JSONPair.JsonString.Value,
-              JSONPair.JsonValue.Value
-            );
-          end;
-        end;
-      finally
-        JSONValue.Free;
-      end;
-    end else
-      TPGKernel.Console('Error Translate: JSON invalid "%s".',[AFileName]);
-  end else begin
-    TPGKernel.Console('Error Translate: File missing "%s".',[AFileName]);
+      TPGKernel.FLanguageName := LJSONValue.Value;
+      Exit;
+    end;
+  end;
+
+  if Assigned(LJSONValue) then
+    LJSONValue.Free;
+
+  TPGKernel.LogTr( pgLogError, 'Language File JSON Format Invalid "%s"', [AFileName], True);
+end;
+
+class function TPGKernel.LanguageGetPath(
+        const APath: string;
+        const ANode: TJSONValue = nil
+      ): TJSONValue;
+var
+  LParts: TArray<string>;
+  LValue: string;
+begin
+  if TPGKernel.FFinalized
+  or (not Assigned(TPGKernel.FLanguageJSON)) then
+    Exit(nil);
+
+  if Assigned(ANode) then
+    Result := ANode
+  else
+    Result := TPGKernel.FLanguageJSON;
+
+  if APath = '' then
+    Exit;
+  LParts := APath.Split(['.']);
+
+  for LValue in LParts do
+  begin
+    if (Result is TJSONObject) then
+      Result := TJSONObject(Result).Values[LValue]
+    else
+      Exit(nil);
   end;
 end;
 
-class function TPGKernel.Translate(const AValue: string): string;
+class function TPGKernel.Translate(
+        const AValue: string;
+        const ANode: TJSONValue = nil
+      ): string;
+var
+  LNode: TJSONValue;
 begin
   if TPGKernel.FFinalized
-  or (not Assigned(TPGKernel.FTranslate))
-  or (not FTranslate.TryGetValue(AValue, Result)) then
-    Result := AValue;
+  or (not Assigned(TPGKernel.FLanguageJSON)) then
+    Exit(AValue);
+
+  LNode := TPGKernel.LanguageGetPath(AValue, ANode);
+  if (not Assigned(LNode)) then
+    Exit(AValue);
+
+  if LNode is TJSONObject then
+    TJSONObject(LNode).TryGetValue('', Result)
+  else
+    Result := LNode.Value;
 end;
 
-class function TPGKernel.Translate(const AKey: string; const AArgs: array of const): string;
+class function TPGKernel.Translate(
+        const AKey: string;
+        const AArgs: array of const;
+        const ANode: TJSONValue = nil
+      ): string;
 var
-  FormatStr: string;
+  LNode: TJSONValue;
 begin
-  FormatStr := Translate(AKey);
-  try
-    Result := Format(FormatStr, AArgs);
-  except
-    Result := FormatStr;
-    TPGKernel.Console('Error Translate: Format Key[%s]', [AKey]);
+  Result := '';
+  if TPGKernel.FFinalized then
+    Exit('');
+
+  if Assigned(TPGKernel.FLanguageJSON) then
+  begin
+    LNode := TPGKernel.LanguageGetPath(AKey, ANode);
+    if Assigned(LNode) then
+    begin
+      if LNode is TJSONObject then
+        TJSONObject(LNode).TryGetValue('', Result)
+      else
+        Result := LNode.Value;
+    end;
+  end;
+
+  if Result = '' then
+    Result := AKey;
+
+  if Length(AArgs) > 0 then
+  begin
+    try
+      Result := Format(Result, AArgs);
+    except
+      TPGKernel.LogTr(pgLogError, 'Format', [AKey], True);
+      //TPGKernel.Log('{Error} System.Format error on key "' + AKey + '"', True, True);
+    end;
   end;
 end;
 
@@ -415,94 +579,6 @@ constructor TPGClassRegAttribute.Create(const APath: string; const AName: string
 begin
   FPath := APath;
   FName := AName;
-end;
-
-{ TPGAboutAttribute }
-
-constructor TPGAboutAttribute.Create(const AArgs: string);
-begin
-  inherited Create( );
-  FText := AArgs;
-end;
-
-class function TPGAboutAttribute.GetFromRtti(ARttiObject: TRttiObject): string;
-var
-  LAttrib: TCustomAttribute;
-  LText: string;
-begin
-  Result := '';
-  if Assigned(ARttiObject) then
-  begin
-    for LAttrib in ARttiObject.GetAttributes do
-    begin
-      if LAttrib is TPGAboutAttribute then
-      begin
-        LText := TPGAboutAttribute(LAttrib).Text;
-        if LText <> '' then
-        begin
-          if Result <> '' then
-            Result := Result + sLineBreak;
-          Result := Result + LText;
-        end;
-      end;
-    end;
-  end;
-end;
-
-class function TPGAboutAttribute.GetFromClass(AClass: TClass): string;
-begin
-  Result := GetFromRtti( TPGKernel.RttiContext.GetType(AClass) );
-end;
-
-class function TPGAboutAttribute.GetFromProperty(AProp: TRttiProperty): string;
-begin
-  Result := GetFromRtti(AProp);
-end;
-
-class function TPGAboutAttribute.GetFromMethod(AMethod: TRttiMethod): string;
-begin
-  Result := GetFromRtti(AMethod);
-end;
-
-class function TPGAboutAttribute.GetFromParameter(AParameter: TRttiParameter): string;
-begin
-  Result := GetFromRtti(AParameter);
-end;
-
-{ TPGArgsAttribute }
-
-constructor TPGArgsAttribute.Create(const AArgs: String);
-var
-  LArr: TArray<string>;
-  i: Integer;
-begin
-  inherited Create();
-  LArr := AArgs.Split([',']);
-  SetLength(FArgs, Length(LArr));
-  for i := 0 to High(LArr) do
-    FArgs[i] := LArr[i].Trim;
-end;
-
-class function TPGArgsAttribute.GetFromRtti(ARttiObject: TRttiObject): TArray<string>;
-var
-  LAttrib: TArray<TCustomAttribute>;
-  LIndex: Integer;
-begin
-  SetLength(Result, 0);
-  if Assigned(ARttiObject) then
-  begin
-    LAttrib := ARttiObject.GetAttributes;
-    for LIndex := Low(LAttrib) to High(LAttrib) do
-    begin
-      if LAttrib[LIndex] is TPGArgsAttribute then
-        Exit(TPGArgsAttribute(LAttrib[LIndex]).Args);
-    end;
-  end;
-end;
-
-class function TPGArgsAttribute.GetFromClass(AClass: TClass): TArray<string>;
-begin
-  Result := GetFromRtti(TPGKernel.RttiContext.GetType(AClass));
 end;
 
 { RunInMainThread }

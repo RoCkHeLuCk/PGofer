@@ -6,7 +6,6 @@ uses
   PGofer.Core, PGofer.Runtime;
 
 type
-  {$M+}
   [TPGClassReg('Commands')]
   TPGClipBoard = class( TPGItemClass )
   private
@@ -19,7 +18,6 @@ type
     function PasteToText( ): string;
     function SaveToFile( FileName: string ): Boolean;
   end;
-  {$TYPEINFO ON}
 
 implementation
 

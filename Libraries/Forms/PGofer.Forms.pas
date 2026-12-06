@@ -238,7 +238,7 @@ begin
           Self.Form.ForceShow(True);
         end
       else
-        AGrammar.Error('Error_Interpreter_Unrecog',[AGrammar.TokenList.Current.Value.ToString]);
+        TPGKernel.LogTr(pgLogError, 'Unrecognized', [AGrammar.TokenList.Current.Value.ToString], True);
       end;
     end,
     True

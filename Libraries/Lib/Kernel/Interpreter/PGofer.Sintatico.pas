@@ -3,7 +3,7 @@
 interface
 
 uses
-  System.Classes, System.SyncObjs, System.Generics.Collections, System.Rtti,
+  System.Classes, System.SyncObjs, System.Generics.Collections, System.Rtti, System.JSON,
   PGofer.Core, PGofer.Classes, PGofer.Lexico;
 
 type
@@ -22,10 +22,10 @@ type
   end;
 
   { Classe Base da Gramática / Interpretador }
-  TPGGrammar = class(TThread)
+  TPGGrammar = class(TThread, IPGContext)
   private
+    FLogFilter: TPGLogFilter;
     FError: Boolean;
-    FShowMessages: Boolean;
     FParent: TPGItem;
     FLocal: TPGItem;
     FStack: TPGStack;
@@ -35,14 +35,24 @@ type
     // Suporte a Debug
     FBreakpointEvent: TEvent;
     FIsDebugging: Boolean;
-
-    // controle de aninhamento
     FBracketStack: TStack<TPGTokenKind>;
     function GetNestingLevel: Integer;
 
     class var FGrammarList: TList<TPGGrammar>;
     class var FGrammarLock: TObject;
   protected
+    { IInterface }
+    function QueryInterface(const IID: TGUID; out Obj): HRESULT; stdcall;
+    function _AddRef: Integer; stdcall;
+    function _Release: Integer; stdcall;
+
+    { IPGContext }
+    function GetContextName: string;
+    function GetContextCoordinates: string;
+    function GetContextFilter: TPGLogFilter;
+    procedure SetError();
+
+    { TThread }
     procedure Execute; override;
   public
     class procedure WaitForAll(ATimeoutMS: Cardinal);
@@ -60,14 +70,14 @@ type
     function MatchKeyword(const AWord: string): Boolean;
     function Consume(const AKind: TPGTokenKind; const AErrorMessageKey: string = ''): Boolean;
     function ConsumeKeyword(const AWord: string): Boolean;
-    procedure Error(const AMessageKey: string; const AArgs: array of const);
-    procedure Msg(const AMessageKey: string; const AArgs: array of const);
+
 
     { Controle de Debug }
     procedure CheckBreakpoint;
     procedure ResumeExecution;
     procedure DumpTokens;
 
+    property LogFilter: TPGLogFilter read FLogFilter write FLogFilter;
     property Stack: TPGStack read FStack;
     property Local: TPGItem read FLocal;
     property TokenList: TPGTokenList read FTokenList;
@@ -82,7 +92,6 @@ type
     function IsCloser(const AKind: TPGTokenKind): Boolean; inline;
     property NestingLevel: Integer read GetNestingLevel;
     procedure SetNestingLevel(AValue: Integer);
-
   end;
 
   procedure Initialize();
@@ -189,8 +198,8 @@ begin
   FTokenList := TPGTokenList.Create;
   FBreakpointEvent := TEvent.Create(nil, True, False, ''); // Manual Reset
 
+  FLogFilter := [pgLogInherit];
   FError := False;
-  FShowMessages := TPGKernel.ConsoleMessage;
 
   System.TMonitor.Enter(FGrammarLock);
   try
@@ -202,7 +211,6 @@ end;
 
 destructor TPGGrammar.Destroy;
 begin
-  // Sinaliza para qualquer espera de debug terminar
   FBreakpointEvent.SetEvent;
 
   System.TMonitor.Enter(FGrammarLock);
@@ -218,6 +226,47 @@ begin
   FBracketStack.Free;
   FBreakpointEvent.Free;
   inherited;
+end;
+
+function TPGGrammar.QueryInterface(const IID: TGUID; out Obj): HRESULT;
+begin
+  if GetInterface(IID, Obj) then
+    Result := S_OK
+  else
+    Result := E_NOINTERFACE;
+end;
+
+function TPGGrammar._AddRef: Integer;
+begin
+  Result := -1;
+end;
+
+function TPGGrammar._Release: Integer;
+begin
+  Result := -1;
+end;
+
+function TPGGrammar.GetContextName: string;
+begin
+  Result := FLocal.Name;
+end;
+
+function TPGGrammar.GetContextCoordinates: string;
+begin
+  if (FTokenList.Current <> nil) then
+    Result := FTokenList.Current.Coordinate.ToString
+  else
+    Result := 'EOF';
+end;
+
+function TPGGrammar.GetContextFilter: TPGLogFilter;
+begin
+  Result := FLogFilter;
+end;
+
+procedure TPGGrammar.SetError();
+begin
+  FError :=  True;
 end;
 
 procedure TPGGrammar.SetScript(const AScript: string);
@@ -262,7 +311,7 @@ begin
     Exit(True);
   end;
   // Se não for a palavra esperada, gera erro
-  Error('Error_Expected', [AWord]);
+  TPGKernel.LogTr( pgLogError, 'Expected', [AWord], True);
   Result := False;
 end;
 
@@ -303,57 +352,14 @@ begin
   end;
 
   if AErrorMessageKey <> '' then
-    Error(AErrorMessageKey, [TPGLexicalRegistry.GetFriendlyName(AKind)])
+    TPGKernel.LogTr( pgLogError, AErrorMessageKey, [TPGLexicalRegistry.GetFriendlyName(AKind)], True)
   else
-    Error('Error_Expected', [TPGLexicalRegistry.GetFriendlyName(AKind)]);
+    TPGKernel.LogTr( pgLogError, 'Expected', [TPGLexicalRegistry.GetFriendlyName(AKind)], True);
 
   Result := False;
 end;
 
-procedure TPGGrammar.Error(const AMessageKey: string; const AArgs: array of const);
-var
-  LText, LLexema, LCoordStr: string;
-  LToken: TPGToken;
-begin
-  FError := True;
-
-  // Captura o token uma única vez para evitar race conditions ou mudanças de ponteiro
-  LToken := FTokenList.Current;
-
-  if (LToken <> nil) then
-  begin
-    LCoordStr := LToken.Coordinate.ToString;
-    LLexema := LToken.Value.ToString;
-
-    // Se o valor for vazio (keywords, símbolos), usa o nome amigável
-    if LLexema = '' then
-      LLexema := TPGLexicalRegistry.GetFriendlyName(LToken.Kind);
-
-    LLexema := '"' + LLexema + '" ';
-  end
-  else
-  begin
-    // Fallback caso o token seja nulo (fim catastrófico do script)
-    LCoordStr := 'EOF';
-    LLexema := 'EOF ';
-  end;
-
-  LText := TPGKernel.Translate(AMessageKey, AArgs);
-
-  // Agora é impossível dar AV aqui
-  TPGKernel.Console(
-    Format('%s [%s] %s: %s', [FLocal.Name, LCoordStr, LLexema, LText]),
-    True, FShowMessages
-  );
-end;
-
-procedure TPGGrammar.Msg(const AMessageKey: string; const AArgs: array of const);
-begin
-  TPGKernel.Console(TPGKernel.Translate(AMessageKey, AArgs), True, FShowMessages);
-end;
-
 { Controle de Debugging }
-
 procedure TPGGrammar.CheckBreakpoint;
 begin
   // Se houver um comando "Debug" ou se o sistema marcar este token como break
@@ -361,7 +367,7 @@ begin
   FBreakpointEvent.ResetEvent;
 
   // Notifica a UI que paramos (pode usar um PostMessage ou Callback aqui)
-  TPGKernel.Console(Format('>> Debug: Breakpoint at %s', [FTokenList.Current.Coordinate.ToString]));
+  TPGKernel.LogTr( pgLogDebug, 'Breakpoint', [FTokenList.Current.Coordinate.ToString], True);
 
   // A Thread para aqui até que ResumeExecution seja chamado pela UI
   FBreakpointEvent.WaitFor(INFINITE);
@@ -377,13 +383,19 @@ procedure TPGGrammar.Execute;
 var
   LDir: string;
 begin
-  LDir := TPGKernel.PathCurrent;
-  SetCurrentDir(LDir);
-  CoInitialize(nil); //ActiveX
+  CurrentContext := Self;
+  try
+    CoInitialize(nil);
+    LDir := TPGKernel.PGoferPath;
+    SetCurrentDir(LDir);
+    CoInitialize(nil); //ActiveX
 
-  // Início da Análise Sintática
-  PGofer.Sintatico.Controls.Statements(Self);
-
+    // Início da Análise Sintática
+    PGofer.Sintatico.Controls.Statements(Self);
+  finally
+    CurrentContext := nil;
+    CoUninitialize;
+  end;
 end;
 
 procedure TPGGrammar.DumpTokens;
@@ -392,20 +404,19 @@ var
   LMarker: string;
   LToken: TPGToken;
 begin
-  TPGKernel.Console('--- DEBUG TOKEN LIST ---', True, True);
+  TPGKernel.LogTr( pgLogDebug, 'Dump_Begin', [FLocal.Name], True );
   for I := 0 to FTokenList.Count - 1 do
   begin
-    LToken := FTokenList.Items[I]; // Assumindo que você tem acesso à lista interna
+    LToken := FTokenList.Items[I];
     if I = FTokenList.Position then LMarker := '>>> ' else LMarker := '    ';
-
-    TPGKernel.Console(Format('%s[%d] Kind: %s | Val: %s | Coord: %s', [
+    TPGKernel.LogTr( pgLogDebug, 'Dump', [
       LMarker, I,
-      GetEnumName(TypeInfo(TPGTokenKind), Ord(LToken.Kind)),
+      TPGLexicalRegistry.GetFriendlyName(LToken.Kind),
       LToken.Value.ToString,
       LToken.Coordinate.ToString
-    ]), True, True);
+    ], True);
   end;
-  TPGKernel.Console('--- END DUMP ---', True, True);
+  TPGKernel.LogTr( pgLogDebug, 'Dump_End', [] , True);
 end;
 
 function TPGGrammar.IsOpener(const AKind: TPGTokenKind): Boolean;
@@ -447,20 +458,28 @@ begin
       LOpenKind := FBracketStack.Pop;
       // Validação de paridade (A criança não chora mais!)
       case LCurrentKind of
-        pgkRPar:   if LOpenKind <> pgkLPar   then Error('Error_Expected', [')']);
-        pgkRBrack: if LOpenKind <> pgkLBrack then Error('Error_Expected', [']']);
-        pgkEnd:    if LOpenKind <> pgkBegin  then Error('Error_Expected', ['end']);
+        pgkRPar:
+          if LOpenKind <> pgkLPar   then
+            TPGKernel.LogTr( pgLogError, 'Expected', [')'], True);
+        pgkRBrack:
+          if LOpenKind <> pgkLBrack then
+            TPGKernel.LogTr( pgLogError,'Expected', [']'], True);
+        pgkEnd:
+          if LOpenKind <> pgkBegin  then
+            TPGKernel.LogTr( pgLogError,'Expected', ['End'], True);
       end;
     end
     else
       // Tentativa de fechar o que nunca foi aberto
-      Error('Error_Extra_Closer', [TPGLexicalRegistry.GetFriendlyName(LCurrentKind)]);
+      TPGKernel.LogTr( pgLogError, 'ExtraCloser',
+        [TPGLexicalRegistry.GetFriendlyName(LCurrentKind)], True);
   end;
 
   // Só avança o ponteiro se não houver erro de mismatch detectado
   if not FError then
     FTokenList.Next;
 end;
+
 
 function TPGGrammar.GetNestingLevel: Integer;
 begin

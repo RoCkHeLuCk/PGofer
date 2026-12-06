@@ -31,7 +31,7 @@ type
     FFlags: TPGItemFlags;
     FParent: TPGItem;
     FCollectDad: TPGItemCollect;
-    FNode: TTreeNode;
+    FTreeNode: TTreeNode;
     FisUpdate: Boolean;
     function GetFlags: TPGItemFlags;
     function IsCanHaveNode(): Boolean;
@@ -105,7 +105,7 @@ type
     property MaxOverlayIndex: TPGItemFlag read GetMaxOverlayFlag;
 
     property Parent: TPGItem read FParent write SetParent;
-    property Node: TTreeNode read FNode;
+    property TreeNode: TTreeNode read FTreeNode;
     property CollectDad: TPGItemCollect read FCollectDad;
 
     procedure Clear; reintroduce; virtual;
@@ -211,7 +211,7 @@ var
     LCurrentClass := LClass;
     while (LCurrentClass <> nil) and (LCurrentClass.InheritsFrom(TPGItem)) do
     begin
-      LIconFileName := TPGKernel.PathIcon + TPGItemType(LCurrentClass).ClassNameEx + '.ico';
+      LIconFileName := TPGKernel.IconPath + TPGItemType(LCurrentClass).ClassNameEx + '.ico';
       if FileExists(LIconFileName) then
       begin
         LIcon := TIcon.Create( );
@@ -253,7 +253,7 @@ begin
 
   Result := -1;
   LIconFileName := GetEnumName(TypeInfo(TPGItemFlag), Ord(AFlag)).Substring(3);
-  LIconFileName := TPGKernel.PathIcon + 'State\' + LIconFileName + '.ico';
+  LIconFileName := TPGKernel.IconPath + 'State\' + LIconFileName + '.ico';
   if FileExists(LIconFileName) then
   begin
     LIcon := TIcon.Create( );
@@ -354,7 +354,7 @@ begin
   FDestroying := False;
   inherited Create(True);
   FFlags := [pgfInternal];
-  FNode := nil;
+  FTreeNode := nil;
   FisUpdate := False;
   FParent := nil;
   FCollectDad := nil;
@@ -383,10 +383,10 @@ begin
   FParent := nil;
   FCollectDad := nil;
 
-  if Assigned(FNode) then
+  if Assigned(FTreeNode) then
   begin
-    FNode.Data := nil;
-    FNode := nil;
+    FTreeNode.Data := nil;
+    FTreeNode := nil;
   end;
 
   FisUpdate := False;
@@ -412,17 +412,17 @@ procedure TPGItem.SetNode(const AValue: TTreeNode);
 var
   LIndex : Integer;
 begin
-  if (FNode = AValue) then
+  if (FTreeNode = AValue) then
     Exit;
 
-  FNode := AValue;
-  if Assigned(FNode) then
+  FTreeNode := AValue;
+  if Assigned(FTreeNode) then
   begin
-    FNode.Data := Self;
+    FTreeNode.Data := Self;
     LIndex := Self.IconIndex;
-    FNode.ImageIndex := LIndex;
-    FNode.SelectedIndex := LIndex;
-    FNode.ExpandedImageIndex := LIndex;
+    FTreeNode.ImageIndex := LIndex;
+    FTreeNode.SelectedIndex := LIndex;
+    FTreeNode.ExpandedImageIndex := LIndex;
 
     Self.UpdateNode;
   end;
@@ -439,7 +439,10 @@ begin
   if Assigned(AParent) then
   begin
     if not Assigned(AParent.FCollectDad) then
-       raise Exception.Create('Error: CollectDad no Fount in Parent.');
+    begin
+       TPGKernel.LogTr(pgLogError, 'CollectDad',[Self.Name], True);
+       Exit;
+    end;
 
     FCollectDad := AParent.FCollectDad; //antes no notify
     AParent.Add(Self);
@@ -453,14 +456,14 @@ begin
   or (not Self.IsCanHaveNode)
   or TPGKernel.Finalized then
   begin
-    FNode := nil;
+    FTreeNode := nil;
     Exit;
   end;
 
   if FParent = FCollectDad then
     LNodeParent := nil
   else
-    LNodeParent := FParent.Node;
+    LNodeParent := FParent.TreeNode;
 
   RunInMainThread(
     procedure
@@ -472,10 +475,10 @@ begin
           LRefreshBranch(LChild);
       end;
     begin
-      if not Assigned(FNode) then
+      if not Assigned(FTreeNode) then
         Self.SetNode( FCollectDad.TreeView.Items.AddChild(LNodeParent, Self.Name) )
       else begin
-        FNode.MoveTo(LNodeParent, naAddChild);
+        FTreeNode.MoveTo(LNodeParent, naAddChild);
         LRefreshBranch( Self );
       end;
     end,
@@ -484,7 +487,7 @@ end;
 
 procedure TPGItem.UpdateNode();
 begin
-  if not Assigned(FNode) then
+  if not Assigned(FTreeNode) then
     Exit;
 
   if FCollectDad.BlockUpdate then
@@ -497,11 +500,11 @@ begin
     Exit;
   end;
 
-  FNode.Text := Self.Name;
-  FNode.OverlayIndex := -1; //força atualizar
-  FNode.OverlayIndex := Self.OverlayIndex;
-  FNode.HasChildren := Self.HasChildren;
-  FNode.Expanded := Self.Expanded;
+  FTreeNode.Text := Self.Name;
+  FTreeNode.OverlayIndex := -1; //força atualizar
+  FTreeNode.OverlayIndex := Self.OverlayIndex;
+  FTreeNode.HasChildren := Self.HasChildren;
+  FTreeNode.Expanded := Self.Expanded;
 end;
 
 procedure TPGItem.SetDisabled(const AValue: Boolean);
@@ -815,7 +818,7 @@ procedure TPGItemCollect.TreeViewAttach();
       Exit;
 
     if Assigned(AItem.Parent) then
-      LNodeParent := AItem.Parent.Node
+      LNodeParent := AItem.Parent.TreeNode
     else
       LNodeParent := nil;
 
@@ -856,10 +859,10 @@ procedure TPGItemCollect.TreeViewDetach(const AItem: TPGItem = nil);
     for LChild in ASubItem do
       LNodeDetach(LChild);
 
-    if Assigned(ASubItem.FNode) then
+    if Assigned(ASubItem.FTreeNode) then
     begin
-      ASubItem.FNode.Data := nil;
-      ASubItem.FNode := nil;
+      ASubItem.FTreeNode.Data := nil;
+      ASubItem.FTreeNode := nil;
       FUpdateList.Remove(ASubItem);
     end;
   end;
@@ -877,7 +880,7 @@ begin
   if Assigned(AItem) then
   begin
     LIsFullClear := False;
-    if not Assigned(AItem.Node) then Exit;
+    if not Assigned(AItem.TreeNode) then Exit;
   end else
     LIsFullClear := True;
 
@@ -886,7 +889,7 @@ begin
   try
     if Assigned(AItem) then
     begin
-      LNode := AItem.Node;
+      LNode := AItem.TreeNode;
       LNodeDetach(AItem);
     end else begin
       for LItem in Self do

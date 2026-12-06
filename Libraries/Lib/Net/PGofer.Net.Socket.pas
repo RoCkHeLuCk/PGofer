@@ -13,7 +13,6 @@ type
     FMaxConnect: Word;
     FPassWord: string;
     FLog: Boolean;
-    FConsoleMessage: Boolean;
     function GetPort( ): Word;
     procedure SetPort( Port: Word );
     function GetActive( ): Boolean;
@@ -29,7 +28,6 @@ type
     destructor Destroy( ); override;
   published
     property Active: Boolean read GetActive write SetActive;
-    property ConsoleMessage: Boolean read FConsoleMessage write FConsoleMessage;
     property Log: Boolean read FLog write FLog;
     property MaxConnect: Word read FMaxConnect write FMaxConnect;
     property PassWord: string read FPassWord write FPassWord;
@@ -43,7 +41,6 @@ type
   private
     FClient: TClientSocket;
     FPassWord: string;
-    FConsoleMessage: Boolean;
     function GetPort( ): Word;
     procedure SetPort( Port: Word );
     function GetAddress( ): string;
@@ -63,7 +60,6 @@ type
   published
     property Active: Boolean read GetActive write SetActive;
     property Address: string read GetAddress write SetAddress;
-    property ConsoleMessage: Boolean read FConsoleMessage write FConsoleMessage;
     property PassWord: string read FPassWord write FPassWord;
     property Port: Word read GetPort write SetPort;
     function SendCommand(const AText: string ): Integer;
@@ -80,7 +76,7 @@ uses
 
 procedure TPGNetServer.ConsoleSendMSG(const Value: string );
 begin
-    TPGKernel.Console( Value, True, ConsoleMessage );
+  TPGKernel.LogTr(pgLogInfo, Value, [], True);
 end;
 
 constructor TPGNetServer.Create(const AItemDad: TPGItem; const AName: string = '' );
@@ -220,7 +216,7 @@ end;
 
 procedure TPGNetClient.ConsoleSendMSG(const Value: string);
 begin
-    TPGKernel.Console( Value, True, ConsoleMessage );
+  TPGKernel.LogTr(pgLogInfo, Value, [], True);
 end;
 
 constructor TPGNetClient.Create(const AItemDad: TPGItem; const AName: string );

@@ -50,7 +50,7 @@ implementation
 {$R *.dfm}
 
 uses
-  System.SysUtils, System.TypInfo, PGofer.Component.Form;
+  System.SysUtils, System.TypInfo, PGofer.Component.Form, PGofer.Core;
 
 constructor TPGItemFrame.Create(const AItem: TPGItem; const AParent: TObject );
 begin

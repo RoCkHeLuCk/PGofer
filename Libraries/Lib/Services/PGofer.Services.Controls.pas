@@ -6,11 +6,7 @@ function ServiceQueryConfig3( hService: THandle; dwInfoLevel: Cardinal;
   lpBuffer: Pointer; cbBufSize: Cardinal; var pcbBytesNeeded: Cardinal )
   : LongBool; stdcall; external 'advapi32.dll' name 'QueryServiceConfig2W';
 
-// Novas funções expostas para o sistema
 function ResolveServiceMask(const AMask: string): TArray<string>;
-function ServiceGetLastErrorMessage: string;
-
-// Todas as strings e tipos primitivos de entrada agora usam "const"
 function ServiceStatusToAccess( const AStatus: Cardinal ): string;
 function ServiceStatusToDrive( const AStatus: Cardinal ): Integer;
 function ServiceStatusToState( const AStatus: Cardinal ): string;
@@ -36,17 +32,6 @@ const
   REG_SERVICES_LOCATION =
     'SYSTEM\CurrentControlSet\Services\';
 
-threadvar
-  _LastServiceErrorCode: DWORD;
-
-function ServiceGetLastErrorMessage: string;
-begin
-  if _LastServiceErrorCode = 0 then
-    Result := ''
-  else
-    Result := SysErrorMessage(_LastServiceErrorCode);
-end;
-
 function ResolveServiceMask(const AMask: string): TArray<string>;
 var
   Reg: TRegistry;
@@ -55,7 +40,6 @@ var
 begin
   SetLength(Result, 0);
 
-  // Se não tem máscara, devolve um array com 1 posição contendo o nome exato
   if Pos('*', AMask) = 0 then
   begin
     SetLength(Result, 1);
@@ -215,7 +199,6 @@ var
   Tempo: PChar;
 begin
   Result := False;
-  _LastServiceErrorCode := 0;
 
   // abre a maquina
   sc_Machie := OpenSCManager( PWideChar( AMachine ), nil,
@@ -248,13 +231,11 @@ begin
             ss_Status );
       end; // case control
 
-      if not Result then _LastServiceErrorCode := GetLastError;
-
       CloseServiceHandle( sc_Service );
-    end else _LastServiceErrorCode := GetLastError;
+    end;
 
     CloseServiceHandle( sc_Machie );
-  end else _LastServiceErrorCode := GetLastError;
+  end;
 end;
 
 function ServiceGetState( const AMachine, AService: string ): Cardinal;
@@ -263,7 +244,6 @@ var
   ss_Status: TServiceStatus;
 begin
   Result := 0;
-  _LastServiceErrorCode := 0;
 
   // abre a maquina
   sc_Machie := OpenSCManager( PWideChar( AMachine ), nil,
@@ -276,15 +256,13 @@ begin
     if ( sc_Service > 0 ) then
     begin
       if QueryServiceStatus( sc_Service, ss_Status ) then
-        Result := ss_Status.dwCurrentState
-      else
-        _LastServiceErrorCode := GetLastError;
+        Result := ss_Status.dwCurrentState;
 
       CloseServiceHandle( sc_Service );
-    end else _LastServiceErrorCode := GetLastError;
+    end;
 
     CloseServiceHandle( sc_Machie );
-  end else _LastServiceErrorCode := GetLastError;
+  end;
 end;
 
 function ServiceSetConfig( const AMachine, AService: string; const Config: Byte ): Boolean;
@@ -293,7 +271,6 @@ var
   Reg: TRegistry;
 begin
   Result := False;
-  _LastServiceErrorCode := 0;
 
   // abre a maquina
   sc_Machie := OpenSCManager( PWideChar( AMachine ), nil,
@@ -309,13 +286,11 @@ begin
       Result := ChangeServiceConfig( sc_Service, SERVICE_NO_CHANGE, Config,
         SERVICE_ERROR_NORMAL, nil, nil, nil, nil, nil, nil, nil );
 
-      if not Result then _LastServiceErrorCode := GetLastError;
-
       CloseServiceHandle( sc_Service );
-    end else _LastServiceErrorCode := GetLastError;
+    end;
 
     CloseServiceHandle( sc_Machie );
-  end else _LastServiceErrorCode := GetLastError;
+  end;
 
   // Força no registro se a API falhar
   if not Result then
@@ -329,7 +304,6 @@ begin
           Reg.CreateKey( 'Start' );
         Reg.WriteInteger( 'Start', Config );
         Result := True;
-        _LastServiceErrorCode := 0; // Limpa o erro, pois forçamos com sucesso
       end;
     finally
       Reg.free;
@@ -345,7 +319,6 @@ var
   pConfig: PQueryServiceConfigA;
 begin
   Result := 0;
-  _LastServiceErrorCode := 0;
 
   // abre a maquina
   sc_Machie := OpenSCManager( PWideChar( AMachine ), nil,
@@ -370,17 +343,17 @@ begin
             begin
               pConfig := PQueryServiceConfigA( sConfig );
               Result := pConfig.dwStartType;
-            end else _LastServiceErrorCode := GetLastError;
+            end;
           finally
             FreeMem( sConfig, nBytesNeeded ); // <-- O ASSASSINO DE LEAKS AQUI!
           end;
-        end else _LastServiceErrorCode := GetLastError;
+        end;
       end;
       CloseServiceHandle( sc_Service );
-    end else _LastServiceErrorCode := GetLastError;
+    end;
 
     CloseServiceHandle( sc_Machie );
-  end else _LastServiceErrorCode := GetLastError;
+  end;
 end;
 
 function ServiceDelete( const AMachine, AService: string ): Boolean;
@@ -388,7 +361,6 @@ var
   sc_Machie, sc_Service: SC_Handle;
 begin
   Result := False;
-  _LastServiceErrorCode := 0;
 
   // abre a maquina
   sc_Machie := OpenSCManager( PWideChar( AMachine ), nil,
@@ -402,12 +374,12 @@ begin
     begin
       // Deleta;
       Result := DeleteService( sc_Service );
-      if not Result then _LastServiceErrorCode := GetLastError;
+
       CloseServiceHandle( sc_Service );
-    end else _LastServiceErrorCode := GetLastError;
+    end;
 
     CloseServiceHandle( sc_Machie );
-  end else _LastServiceErrorCode := GetLastError;
+  end;
 end;
 
 function ServiceCreate( const AMachine, AService, ADisplayName, APathFile: string )
@@ -416,7 +388,6 @@ var
   sc_Machie: SC_Handle;
 begin
   Result := 0;
-  _LastServiceErrorCode := 0;
 
   // abre a maquina
   sc_Machie := OpenSCManager( PWideChar( AMachine ), nil,
@@ -429,10 +400,8 @@ begin
       SERVICE_DISABLED, SERVICE_ERROR_NORMAL, PWideChar( APathFile ), nil, nil,
       nil, nil, nil );
 
-    if Result = 0 then _LastServiceErrorCode := GetLastError;
-
     CloseServiceHandle( sc_Machie );
-  end else _LastServiceErrorCode := GetLastError;
+  end;
 end;
 
 function ServiceGetDescription( const AMachine, AService: string ): string;
@@ -442,7 +411,6 @@ var
   sc_Machie, sc_Service: SC_Handle;
 begin
   Result := '';
-  _LastServiceErrorCode := 0;
   dwNeeded := 0;
   Buffer := nil;
 
@@ -463,20 +431,17 @@ begin
           GetMem( Buffer, dwNeeded );
           if ServiceQueryConfig3( sc_Service, 1, Buffer, dwNeeded, dwNeeded )
           then
-            Result := Buffer^.lpDescription
-          else
-            _LastServiceErrorCode := GetLastError;
+            Result := Buffer^.lpDescription;
         finally
           FreeMem( Buffer, dwNeeded );
         end;
-      end else if GetLastError <> ERROR_INSUFFICIENT_BUFFER then
-        _LastServiceErrorCode := GetLastError;
+      end;
 
       CloseServiceHandle( sc_Service );
-    end else _LastServiceErrorCode := GetLastError;
+    end;
 
     CloseServiceHandle( sc_Machie );
-  end else _LastServiceErrorCode := GetLastError;
+  end;
 end;
 
 function ServiceSetDescription( const AMachine, AService, ADescription: string ): Boolean;
@@ -485,7 +450,6 @@ var
   sc_Machie, sc_Service: SC_Handle;
 begin
   Result := False;
-  _LastServiceErrorCode := 0;
 
   // abre a maquina
   sc_Machie := OpenSCManager( PWideChar( AMachine ), nil,
@@ -501,13 +465,11 @@ begin
       Result := ChangeServiceConfig2( sc_Service, SERVICE_CONFIG_DESCRIPTION,
         @Sc_Buffer );
 
-      if not Result then _LastServiceErrorCode := GetLastError;
-
       CloseServiceHandle( sc_Service );
-    end else _LastServiceErrorCode := GetLastError;
+    end;
 
     CloseServiceHandle( sc_Machie );
-  end else _LastServiceErrorCode := GetLastError;
+  end;
 end;
 
 end.

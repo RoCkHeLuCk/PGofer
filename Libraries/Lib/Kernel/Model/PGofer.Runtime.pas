@@ -3,7 +3,7 @@
 interface
 
 uses
-  System.Generics.Collections, System.Rtti, System.SysUtils,
+  System.Generics.Collections, System.Rtti, System.SysUtils, System.JSON,
   Vcl.Forms,
   PGofer.Core, PGofer.Classes, PGofer.Sintatico, PGofer.Item.Frame;
 
@@ -17,6 +17,8 @@ type
   protected
     class function GetFrameClass(): TPGItemFrameClass; virtual;
   public
+    constructor Create(const AItemDad: TPGItem; const AName: string = ''); override;
+    destructor Destroy(); override;
     procedure Execute(const AGrammar: TPGGrammar); virtual; abstract;
     procedure BeforeAccess(); virtual;
     procedure UpdateNode(); override;
@@ -27,19 +29,23 @@ type
   private
     FDefaultAction: TRttiMethod;
     FRttiLoaded: Boolean;
+    class var FJSONClass: TJSONObject;
   protected
+    class function GetClassArgsMap(const AClass: TClass): TArray<TRttiProperty>;
+    class function ExecuteRttiMethod(const AGrammar: TPGGrammar; const AMethod: TRttiMethod; const ATarget: TValue): Boolean;
+    class function GetMethodSignature(const AMethod: TRttiMethod; const ACustomName: string = ''): string;
+
     function RttiSyncChildren(const AHaveChildren:Boolean): Boolean; virtual;
     procedure RttiCreateDefaultAction; virtual;
     procedure ExecuteMember(const AGrammar: TPGGrammar);
     procedure ExecuteDefault(const AGrammar: TPGGrammar); virtual;
     function GetAbout: string; override;
-    class function GetClassArgsMap(const AClass: TClass): TArray<TRttiProperty>;
-    class function ExecuteRttiMethod(const AGrammar: TPGGrammar; const AMethod: TRttiMethod; const ATarget: TValue): Boolean;
-    class function GetMethodSignature(const AMethod: TRttiMethod; const ACustomName: string = ''): string;
   public
     class procedure AutoRegister(const AAttr: TPGClassRegAttribute); virtual;
+    class function JSONTryValue(const AName: String; out AText: String): Boolean;
 
     constructor Create(const AItemDad: TPGItem; const AName: string = ''); override;
+    destructor Destroy(); override;
     procedure Execute(const AGrammar: TPGGrammar); override;
     procedure BeforeAccess; override;
   end;
@@ -47,18 +53,25 @@ type
   TPGItemMember = class(TPGItemExecute)
   protected
     FMember: TRttiMember;
-    FTargetClass: TClass;
+    FTarget: TValue;
+    function JSONTryValue(const AName: String; out AText: String): Boolean;
   public
     constructor Create(const AItemDad: TPGItem; const AMember: TRttiMember; const ATargetClass: TClass = nil); reintroduce; virtual;
+    destructor Destroy(); override;
   end;
 
   TPGItemProperty = class(TPGItemMember)
+  private
+    function GetValue: TValue;
+    procedure SetValue(const Value: TValue);
   protected
     function GetAbout: string; override;
+    class function GetFrameClass(): TPGItemFrameClass; override;
   public
     class function ClassNameEx(): string; override;
     constructor Create(const AItemDad: TPGItem; const AMember: TRttiMember; const ATargetClass: TClass = nil); override;
     procedure Execute(const AGrammar: TPGGrammar); override;
+    property Value: TValue read GetValue write SetValue;
   end;
 
   TPGItemMethod = class(TPGItemMember)
@@ -95,15 +108,18 @@ implementation
 
 uses
   System.Classes, System.TypInfo,
-  PGofer.Lexico, PGofer.Sintatico.Controls;
+  PGofer.Lexico, PGofer.Sintatico.Controls,
+  PGofer.Properties.Frame;
 
 procedure Initialize();
 begin
+  TPGItemClass.FJSONClass := nil;
   DiscoverAndRegisterClasses();
 end;
 
 procedure Finalize();
 begin
+  TPGItemClass.FJSONClass := nil;
   {$IFDEF DEBUG}
   {$ENDIF}
 end;
@@ -126,6 +142,18 @@ end;
 class function TPGItemExecute.GetFrameClass(): TPGItemFrameClass;
 begin
   Result := TPGItemFrame;
+end;
+
+constructor TPGItemExecute.Create(const AItemDad: TPGItem; const AName: string);
+begin
+  inherited Create(AItemDad, AName);
+  FFrame := nil;
+end;
+
+destructor TPGItemExecute.Destroy();
+begin
+  FFrame := nil;
+  inherited Destroy();
 end;
 
 procedure TPGItemExecute.UpdateNode();
@@ -170,27 +198,175 @@ begin
     Self.Create(LTargetFolder, LClassName);
 end;
 
-procedure TPGItemClass.BeforeAccess;
+class function TPGItemClass.ExecuteRttiMethod(const AGrammar: TPGGrammar; const AMethod: TRttiMethod; const ATarget: TValue): Boolean;
+var
+  LParams: TArray<TRttiParameter>;
+  LValues: array of TValue;
+  LCount, LIndex: Integer;
+  LResult: TValue;
+  LFullScope: string;
 begin
-  if FRttiLoaded then Exit;
-  try
-    FRttiLoaded := True;
-    Self.RttiSyncChildren(False);
-  except
-    on E: Exception do
+  Result := False;
+  if not Assigned(AMethod) then Exit;
+
+  LParams := AMethod.GetParameters;
+  SetLength(LValues, Length(LParams));
+  LCount := ReadParameters(AGrammar, 0, Length(LParams));
+
+  if not AGrammar.HasError then
+  begin
+    if ATarget.IsObject and (pgfDisabled in TPGItem(ATarget.AsObject).Flags) then
     begin
-      FRttiLoaded := False;
-      TPGKernel.Console('Error_RTTI_Load: ' + Self.ClassName + ' - ' + E.Message, True);
+      for LIndex := 0 to LCount - 1 do AGrammar.Stack.Pop;
+      Exit(True);
+    end;
+
+    for LIndex := LCount - 1 downto 0 do
+      LValues[LIndex] := AGrammar.Stack.Pop;
+
+    for LIndex := LCount to High(LParams) do
+      LValues[LIndex] := TValue.Empty;
+
+    for LIndex := 0 to High(LValues) do
+      LValues[LIndex] := ValueAlign(LValues[LIndex], LParams[LIndex].ParamType);
+
+    TPGKernel.ClearWinCode;
+    try
+      if Assigned(AMethod.ReturnType) then
+      begin
+        LResult := AMethod.Invoke(ATarget, LValues);
+        if (LResult.Kind = tkRecord) and (LResult.TypeInfo = TypeInfo(TValue)) then
+          LResult := LResult.AsType<TValue>;
+        AGrammar.Stack.Push(LResult);
+      end else
+        AMethod.Invoke(ATarget, LValues);
+
+
+      if TPGKernel.GetWinCode <> 0 then
+      begin
+        LFullScope := TPGItem(ATarget.AsObject).Name + '.' + AMethod.Name;
+        TPGKernel.LogTr(pgLogWarning, 'WinAPIFail', [LFullScope, TPGKernel.LastWinMessage], True);
+        TPGKernel.ClearWinCode;
+      end;
+
+      Result := True;
+    except
+      on E: Exception do TPGKernel.LogTr(pgLogError,'Runtime', [E.Message], True);
     end;
   end;
-  inherited BeforeAccess;
+end;
+
+class function TPGItemClass.GetClassArgsMap(const AClass: TClass): TArray<TRttiProperty>;
+var
+  LType: TRttiType;
+  LProp: TRttiProperty;
+begin
+  LType := TPGKernel.RttiContext.GetType(AClass);
+  for LProp in LType.GetProperties do
+    if (LProp.Visibility = mvPublished) and LProp.IsWritable then
+    begin
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := LProp;
+    end;
+end;
+
+class function TPGItemClass.GetMethodSignature(const AMethod: TRttiMethod; const ACustomName: string = ''): string;
+var
+  LParams: TArray<TRttiParameter>;
+  LIndex: Integer;
+  LPrefix: string;
+begin
+  if not Assigned(AMethod) then Exit('');
+
+  if ACustomName <> '' then
+    Result := ACustomName + '('
+  else
+    Result := 'Function ' + AMethod.Name + '(';
+
+  LParams := AMethod.GetParameters;
+  for LIndex := Low(LParams) to High(LParams) do
+  begin
+    LPrefix := '';
+    if pfVar in LParams[LIndex].Flags then LPrefix := 'Var '
+    else if pfOut in LParams[LIndex].Flags then LPrefix := 'Out '
+    else if pfConst in LParams[LIndex].Flags then LPrefix := 'Const ';
+
+    Result := Result + LPrefix + LParams[LIndex].Name;
+
+    if Assigned(LParams[LIndex].ParamType) then
+      Result := Result + ': ' + LParams[LIndex].ParamType.Name;
+
+    if LIndex < High(LParams) then
+      Result := Result + '; ';
+  end;
+  Result := Result + ')';
+
+  if AMethod.ReturnType <> nil then
+    Result := Result + ': ' + AMethod.ReturnType.Name;
+
+  Result := Result + ';';
+end;
+
+class function TPGItemClass.JSONTryValue(const AName: String; out AText: String): Boolean;
+var
+  LJSONValue: TJSONValue;
+begin
+  AText := '';
+  Result := False;
+
+  if (not Assigned(TPGItemClass.FJSONClass)) then
+  begin
+    LJSONValue := TPGKernel.LanguageGetPath('Classes');
+    if Assigned(LJSONValue) and (LJSONValue is TJSONObject) then
+      TPGItemClass.FJSONClass := TJSONObject(LJSONValue)
+    else
+      Exit(False);
+  end;
+
+  if (not TPGItemClass.FJSONClass.TryGetValue(Self.ClassNameEx, LJSONValue)) then
+    Exit(False);
+
+  if (not Assigned(LJSONValue)) or (not (LJSONValue is TJSONObject)) then
+  begin
+    TPGKernel.LogTr(pgLogError, 'LangStruct', ['Classes.'+Self.ClassNameEx], True);
+    Exit(False);
+  end;
+
+  Result := TJSONObject(LJSONValue).TryGetValue(AName, LJSONValue);
+  AText := '"'+LJSONValue.Value+'"';
 end;
 
 constructor TPGItemClass.Create(const AItemDad: TPGItem; const AName: string);
 begin
   inherited Create(AItemDad, AName);
+  FDefaultAction := nil;
+  FRttiLoaded := False;
   Self.Namespace := True;
   Self.HasChildren := Self.RttiSyncChildren(True);
+end;
+
+destructor TPGItemClass.Destroy();
+begin
+  FRttiLoaded := True;
+  FDefaultAction := nil;
+  inherited Destroy();
+end;
+
+procedure TPGItemClass.BeforeAccess();
+begin
+  if FRttiLoaded then Exit;
+
+  //try
+    FRttiLoaded := True;
+    Self.RttiSyncChildren(False);
+//  except
+//    on E: Exception do
+//    begin
+//      FRttiLoaded := False;
+//      TPGKernel.LogTr(pgLogError, 'loading class "%s" - "%s"',[Self.ClassName,E.Message], True);
+//    end;
+//  end;
+  inherited BeforeAccess();
 end;
 
 function TPGItemClass.RttiSyncChildren(const AHaveChildren:Boolean): Boolean;
@@ -255,11 +431,11 @@ begin
       if Assigned(FDefaultAction) then
         ExecuteRttiMethod(AGrammar, FDefaultAction, Self)
       else
-        AGrammar.Error('Error_Interpreter_NoArgsSupported', []);
+        TPGKernel.LogTr(pgLogError,'NoArgsSupported', [Self.Name], True );
     end;
     pgkSemiColon, pgkEOF, pgkEnd: ExecuteDefault(AGrammar);
   else
-    AGrammar.Error('Error_Interpreter_Unrecog', []);
+    TPGKernel.LogTr(pgLogError,'Unrecognized', [AGrammar.TokenList.Current.Value.ToString], True);
   end;
 end;
 
@@ -278,7 +454,7 @@ begin
     TPGItemExecute(LMember).BeforeAccess();
     TPGItemExecute(LMember).Execute(AGrammar);
   end else
-    AGrammar.Error('Error_Interpreter_MemberNotFound', [Self.Name]);
+    TPGKernel.LogTr(pgLogError, 'MemberNotFound', [Self.Name, LMemberName], True);
 end;
 
 procedure TPGItemClass.ExecuteDefault(const AGrammar: TPGGrammar);
@@ -286,122 +462,10 @@ begin
   // Ação padrão quando apenas o nome do objeto é citado
 end;
 
-class function TPGItemClass.ExecuteRttiMethod(const AGrammar: TPGGrammar; const AMethod: TRttiMethod; const ATarget: TValue): Boolean;
-var
-  LParams: TArray<TRttiParameter>;
-  LValues: array of TValue;
-  LCount, I: Integer;
-  LResult: TValue;
-begin
-  Result := False;
-  if not Assigned(AMethod) then Exit;
-
-  LParams := AMethod.GetParameters;
-  SetLength(LValues, Length(LParams));
-  LCount := ReadParameters(AGrammar, 0, Length(LParams));
-
-  if not AGrammar.HasError then
-  begin
-    if ATarget.IsObject and (pgfDisabled in TPGItem(ATarget.AsObject).Flags) then
-    begin
-      for I := 0 to LCount - 1 do AGrammar.Stack.Pop;
-      Exit(True);
-    end;
-
-    for I := LCount - 1 downto 0 do LValues[I] := AGrammar.Stack.Pop;
-
-    for I := LCount to High(LParams) do
-      LValues[I] := TValue.Empty;
-
-    for I := 0 to High(LValues) do
-      LValues[I] := ValueAlign(LValues[I], LParams[I].ParamType);
-
-    try
-      if Assigned(AMethod.ReturnType) then
-      begin
-        LResult := AMethod.Invoke(ATarget, LValues);
-        if (LResult.Kind = tkRecord) and (LResult.TypeInfo = TypeInfo(TValue)) then
-          LResult := LResult.AsType<TValue>;
-        AGrammar.Stack.Push(LResult);
-      end else
-        AMethod.Invoke(ATarget, LValues);
-      Result := True;
-    except
-      on E: Exception do AGrammar.Error('Error_Runtime', [E.Message]);
-    end;
-  end;
-end;
-
-class function TPGItemClass.GetClassArgsMap(const AClass: TClass): TArray<TRttiProperty>;
-var
-  LArgNames: TArray<string>;
-  LType: TRttiType;
-  LProp: TRttiProperty;
-  I: Integer;
-begin
-  LType := TPGKernel.RttiContext.GetType(AClass);
-  LArgNames := TPGArgsAttribute.GetFromClass(AClass);
-
-  if Length(LArgNames) > 0 then
-  begin
-    SetLength(Result, Length(LArgNames));
-    for I := 0 to High(LArgNames) do
-      Result[I] := LType.GetProperty(LArgNames[I]);
-  end else begin
-    for LProp in LType.GetProperties do
-      if (LProp.Visibility = mvPublished) and LProp.IsWritable then
-      begin
-        SetLength(Result, Length(Result) + 1);
-        Result[High(Result)] := LProp;
-      end;
-  end;
-end;
-
-class function TPGItemClass.GetMethodSignature(const AMethod: TRttiMethod; const ACustomName: string = ''): string;
-var
-  LParams: TArray<TRttiParameter>;
-  LIndex: Integer;
-  LPrefix, LAux: string;
-begin
-  if not Assigned(AMethod) then Exit('');
-
-  if ACustomName <> '' then
-    Result := ACustomName + '('
-  else
-    Result := 'Function ' + AMethod.Name + '(';
-
-  LParams := AMethod.GetParameters;
-  for LIndex := Low(LParams) to High(LParams) do
-  begin
-    LPrefix := '';
-    if pfVar in LParams[LIndex].Flags then LPrefix := 'Var '
-    else if pfOut in LParams[LIndex].Flags then LPrefix := 'Out '
-    else if pfConst in LParams[LIndex].Flags then LPrefix := 'Const ';
-
-    Result := Result + LPrefix + LParams[LIndex].Name;
-
-    if Assigned(LParams[LIndex].ParamType) then
-      Result := Result + ': ' + LParams[LIndex].ParamType.Name;
-
-    LAux := TPGAboutAttribute.GetFromParameter(LParams[LIndex]);
-    if LAux <> '' then
-      Result := Result + ' [' + LAux + ']';
-
-    if LIndex < High(LParams) then
-      Result := Result + '; ';
-  end;
-  Result := Result + ')';
-
-  if AMethod.ReturnType <> nil then
-    Result := Result + ': ' + AMethod.ReturnType.Name;
-
-  Result := Result + ';';
-end;
-
 function TPGItemClass.GetAbout: string;
 var
   LClassAbout: TDictionary<string, string>;
-  AttribText: String;
+  LText: String;
 begin
   if not FAbout.TryGetValue(Self.ClassType, LClassAbout) then
   begin
@@ -413,25 +477,48 @@ begin
   begin
     Result := 'Class ' + Self.ClassNameEx + ';';
 
-    AttribText := TPGAboutAttribute.GetFromClass(Self.ClassType);
-    if AttribText <> '' then
-       Result := Result + sLineBreak + AttribText;
-
     Self.RttiCreateDefaultAction;
     if Assigned(FDefaultAction) then
+    begin
       Result := Result + sLineBreak + GetMethodSignature(FDefaultAction, Self.Name);
+      if Self.JSONTryValue('DefaultAction', LText) then
+        Result := Result + sLineBreak + '[' + LText + ']';
+    end;
+
+    if Self.JSONTryValue('@', LText) then
+       Result := Result + sLineBreak + LText;
 
     LClassAbout.Add(Self.ClassName, Result);
   end;
 end;
 
 { TPGItemMember }
+function TPGItemMember.JSONTryValue(const AName: String; out AText: String): Boolean;
+begin
+  AText := '';
+  Result := (
+    Assigned(Self.Parent)
+    and (Self.Parent is TPGItemClass)
+    and TPGItemClass(Self.Parent).JSONTryValue(AName, AText)
+  );
+end;
 
 constructor TPGItemMember.Create(const AItemDad: TPGItem; const AMember: TRttiMember; const ATargetClass: TClass);
 begin
   FMember := AMember;
-  FTargetClass := ATargetClass;
+  if Assigned(ATargetClass) then
+    FTarget := TValue.From<TClass>(ATargetClass)
+  else
+    FTarget := TValue.From<TObject>(AItemDad);
+
   inherited Create(AItemDad, AMember.Name);
+end;
+
+destructor TPGItemMember.Destroy();
+begin
+  FMember := nil;
+  FTarget := TValue.Empty;
+  inherited Destroy();
 end;
 
 { TPGItemProperty }
@@ -451,19 +538,12 @@ end;
 procedure TPGItemProperty.Execute(const AGrammar: TPGGrammar);
 var
   LProp: TRttiProperty;
-  LTarget: TValue;
   LVal: TValue;
 begin
   LProp := TRttiProperty(FMember);
 
-  LTarget := TPGKernel.IfThen<TValue>(
-     Assigned(FTargetClass),
-     TValue.From<TClass>(FTargetClass),
-     TValue.From<TPGItem>(Self.Parent)
-  );
-
   if LProp.IsReadable then
-    LVal := LProp.GetValue(LTarget.AsObject);
+    LVal := LProp.GetValue(FTarget.AsObject);
 
   LVal := Assignment(AGrammar, LVal);
 
@@ -471,12 +551,12 @@ begin
   begin
     try
       LVal := ValueAlign(LVal, LProp.PropertyType);
-      LProp.SetValue(LTarget.AsObject, LVal);
-      if (LTarget.AsObject is TPGItem) then
-        TPGItem(LTarget.AsObject).UpdateNode();
+      LProp.SetValue(FTarget.AsObject, LVal);
+      if FTarget.AsObject is TPGItem then
+        TPGItem(FTarget.AsObject).UpdateNode();
     except
       on E: Exception do
-        AGrammar.Error('Error_Runtime_Typecast', [LProp.Name, E.Message]);
+        TPGKernel.LogTr(pgLogError,'Typecast', [LProp.Name, E.Message], True);
     end;
   end;
 end;
@@ -485,15 +565,11 @@ function TPGItemProperty.GetAbout(): string;
 var
   LClassAbout: TDictionary<string, string>;
   LProp: TRttiProperty;
-  LAux: String;
+  LText: String;
   LTargetClass: TClass;
 begin
   Result := '';
-
-  if Assigned(FTargetClass) then
-    LTargetClass := FTargetClass
-  else
-    LTargetClass := Self.Parent.ClassType;
+  LTargetClass := TClass(FTarget.AsObject);
 
   if not FAbout.TryGetValue(LTargetClass, LClassAbout) then
   begin
@@ -505,7 +581,7 @@ begin
   begin
     LProp := TRttiProperty(FMember);
     Result := 'Class ' + Self.ClassNameEx + ';' + sLineBreak;
-    Result := Result + 'Property ' + LProp.Name + ': ' + LProp.PropertyType.Name + '; {';
+    Result := Result + 'Property ' + Self.Name + ': ' + LProp.PropertyType.Name + '; {';
 
     if LProp.IsReadable then
       Result := Result + 'R';
@@ -518,11 +594,35 @@ begin
     end;
     Result := Result + '}';
 
-    LAux := TPGAboutAttribute.GetFromProperty(LProp);
-    if LAux <> '' then
-      Result := Result + sLineBreak + LAux;
+    if Self.JSONTryValue(Self.Name, LText) then
+      Result := Result + sLineBreak + LText;
 
     LClassAbout.Add(Self.Name, Result);
+  end;
+end;
+
+class function TPGItemProperty.GetFrameClass: TPGItemFrameClass;
+begin
+  Result := TPGPropertiesFrame;
+end;
+
+function TPGItemProperty.GetValue(): TValue;
+begin
+  Result := TRttiProperty(FMember).GetValue(FTarget.AsObject);
+end;
+
+procedure TPGItemProperty.SetValue(const Value: TValue);
+var
+  LProp: TRttiProperty;
+  LAlignedValue: TValue;
+begin
+  if not Self.ReadOnly then
+  begin
+    LProp := TRttiProperty(FMember);
+    LAlignedValue := ValueAlign(Value, LProp.PropertyType);
+    LProp.SetValue(FTarget.AsObject, LAlignedValue);
+    if FTarget.IsObject then
+      TPGItem(FTarget.AsObject).UpdateNode;
   end;
 end;
 
@@ -534,25 +634,26 @@ begin
 end;
 
 procedure TPGItemMethod.Execute(const AGrammar: TPGGrammar);
-var
-  LTarget: TValue;
+//var
+//  LTarget: TValue;
 begin
   AGrammar.Next;
-  LTarget := TPGKernel.IfThen<TValue>(Assigned(FTargetClass), TValue.From<TClass>(FTargetClass), TValue.From<TPGItem>(Self.Parent));
-  TPGItemClass.ExecuteRttiMethod(AGrammar, TRttiMethod(FMember), LTarget);
+  //LTarget := TPGKernel.IfThen<TValue>(Assigned(FTargetClass), TValue.From<TClass>(FTargetClass), TValue.From<TPGItem>(Self.Parent));
+  TPGItemClass.ExecuteRttiMethod(AGrammar, TRttiMethod(FMember), FTarget);
 end;
 
 function TPGItemMethod.GetAbout(): string;
 var
   LClassAbout: TDictionary<string, string>;
   LTargetClass: TClass;
-  LAux: string;
+  LText: string;
 begin
   Result := '';
-  if Assigned(FTargetClass) then
-    LTargetClass := FTargetClass
+
+  if FTarget.IsObject then
+    LTargetClass := TClass(FTarget.AsObject)
   else
-    LTargetClass := Self.Parent.ClassType;
+    LTargetClass := FTarget.AsClass;
 
   if not FAbout.TryGetValue(LTargetClass, LClassAbout) then
   begin
@@ -564,9 +665,8 @@ begin
   begin
     Result := 'Class ' + Self.ClassNameEx + ';' + sLineBreak;
     Result := Result + TPGItemClass.GetMethodSignature(TRttiMethod(FMember));
-    LAux := TPGAboutAttribute.GetFromMethod(TRttiMethod(FMember));
-    if LAux <> '' then
-      Result := Result + sLineBreak + LAux;
+    if Self.JSONTryValue(Self.Name, LText) then
+      Result := Result + sLineBreak + LText;
 
     LClassAbout.Add(Self.Name, Result);
   end;
@@ -581,9 +681,9 @@ class function TPGFolder.FindPath(const APath: string; const AFolderCreate: Bool
       Exit;
 
     if AFolderCreate then
-      TPGKernel.ConsoleTr('Error_Folder_NoCreate', [AAPath])
+      TPGKernel.LogTr(pgLogError, 'Folder_NoCreate', [AAPath], True)
     else
-      TPGKernel.ConsoleTr('Error_Folder_NoFound', [AAPath]);
+      TPGKernel.LogTr(pgLogError, 'Folder_NoFound', [AAPath], True);
   end;
 
 var

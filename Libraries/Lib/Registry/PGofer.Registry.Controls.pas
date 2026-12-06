@@ -2,8 +2,6 @@
 
 interface
 
-function RegistryGetLastErrorMessage: string;
-
 function RegistryDelete( RootKey: NativeUInt; OpenKey, Key: string ): Boolean;
 function RegistryRead( RootKey: NativeUInt; OpenKey, Key: string ): string;
 function RegistryWrite( RootKey: NativeUInt; OpenKey, Key, Value: string ): Boolean;
@@ -23,23 +21,11 @@ const
   REG_ENVIRONMENT_LOCATION =
     'System\CurrentControlSet\Control\Session Manager\Environment';
 
-threadvar
-  _LastRegistryErrorCode: DWORD;
-
-function RegistryGetLastErrorMessage: string;
-begin
-  if _LastRegistryErrorCode = 0 then
-    Result := ''
-  else
-    Result := SysErrorMessage(_LastRegistryErrorCode);
-end;
-
 function RegistryDelete( RootKey: NativeUInt; OpenKey, Key: string ): Boolean;
 var
   Reg: TRegistry;
 begin
   Result := False;
-  _LastRegistryErrorCode := 0;
   Reg := TRegistry.Create;
   try
     Reg.RootKey := RootKey;
@@ -47,8 +33,6 @@ begin
       Result := Reg.DeleteKey( OpenKey )
     else if Reg.OpenKey( OpenKey, False ) then
       Result := Reg.DeleteValue( Key );
-
-    if not Result then _LastRegistryErrorCode := GetLastError;
   finally
     Reg.free;
   end;
@@ -59,19 +43,14 @@ var
   Reg: TRegistry;
 begin
   Result := '';
-  _LastRegistryErrorCode := 0;
   Reg := TRegistry.Create;
   try
     Reg.RootKey := RootKey;
     if Reg.OpenKeyReadOnly( OpenKey ) then
     begin
       if Reg.ValueExists( Key ) then
-        Result := Reg.ReadString( Key )
-      else
-        _LastRegistryErrorCode := ERROR_FILE_NOT_FOUND;
-    end
-    else
-      _LastRegistryErrorCode := GetLastError;
+        Result := Reg.ReadString( Key );
+    end;
   finally
     Reg.free;
   end;
@@ -82,7 +61,6 @@ var
   Reg: TRegistry;
 begin
   Result := False;
-  _LastRegistryErrorCode := 0;
   Reg := TRegistry.Create;
   try
     Reg.RootKey := RootKey;
@@ -92,11 +70,8 @@ begin
         Reg.WriteString( Key, Value );
         Result := True;
       except
-        _LastRegistryErrorCode := GetLastError;
       end;
-    end
-    else
-      _LastRegistryErrorCode := GetLastError;
+    end;
   finally
     Reg.free;
   end;

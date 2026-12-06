@@ -89,7 +89,8 @@ uses
   PGofer.Triggers.Tasks.Frame in '..\..\Libraries\Triggers\Tasks\PGofer.Triggers.Tasks.Frame.pas' {PGTaskFrame: TFrame},
   PGofer.Triggers.Tasks in '..\..\Libraries\Triggers\Tasks\PGofer.Triggers.Tasks.pas',
   PGofer3.AutoLoading in 'PGofer3.AutoLoading.pas',
-  PGofer3.Client in 'PGofer3.Client.pas' {FrmPGofer};
+  PGofer3.Client in 'PGofer3.Client.pas' {FrmPGofer},
+  PGofer.Properties.Frame in '..\..\Libraries\Lib\Kernel\Model\PGofer.Properties.Frame.pas' {PGPropertiesFrame: TFrame};
 
 {$R *.res}
 
@@ -102,12 +103,11 @@ begin
     Application.Title := 'PGofer V3.0';
 
     Application.CreateForm(TFrmPGofer, FrmPGofer);
-    Application.CreateForm(TFrmConsole, FrmConsole);
-    Application.CreateForm(TFrmAutoComplete, FrmAutoComplete);
-    Application.CreateForm(TFrmController, FrmController);
-    Application.CreateForm(TFrmTriggerController, FrmTriggerController);
-
-    PGofer3.AutoLoading.AfterInitialize;
+  Application.CreateForm(TFrmConsole, FrmConsole);
+  Application.CreateForm(TFrmAutoComplete, FrmAutoComplete);
+  Application.CreateForm(TFrmController, FrmController);
+  Application.CreateForm(TFrmTriggerController, FrmTriggerController);
+  PGofer3.AutoLoading.AfterInitialize;
     Application.Run;
     PGofer3.AutoLoading.BeforeFinalize;
   finally

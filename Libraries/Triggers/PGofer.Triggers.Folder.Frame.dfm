@@ -4,11 +4,11 @@ inherited PGFolderFrame: TPGFolderFrame
   inherited grbAbout: TGroupBox
     Top = 59
     Height = 80
-    ExplicitTop = 59
-    ExplicitHeight = 80
+    ExplicitTop = 79
+    ExplicitHeight = 60
     inherited mmoAbout: TMemoEx
       Height = 43
-      ExplicitHeight = 43
+      ExplicitHeight = 32
     end
   end
   inherited pnlItem: TPanel
@@ -29,6 +29,6 @@ inherited PGFolderFrame: TPGFolderFrame
   end
   inherited sptAbout: TPanel
     Top = 142
-    ExplicitTop = 142
+    ExplicitTop = 131
   end
 end

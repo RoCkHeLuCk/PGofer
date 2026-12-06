@@ -23,7 +23,7 @@ type
     function GetItem( ): TPGFunction; reintroduce;
     property Item: TPGFunction read GetItem;
   public
-    constructor Create( AItem: TPGItem; AParent: TObject ); reintroduce;
+    constructor Create(const AItem: TPGItem; const AParent: TObject ); override;
     destructor Destroy( ); override;
     procedure SyncData(); override;
   end;
@@ -39,7 +39,7 @@ uses
 {$R *.dfm}
 { TPGFrameFunction }
 
-constructor TPGFunctionFrame.Create( AItem: TPGItem; AParent: TObject );
+constructor TPGFunctionFrame.Create(const AItem: TPGItem; const AParent: TObject );
 begin
   inherited Create( AItem, AParent );
   FrmAutoComplete.EditCtrlAdd( EdtScript );

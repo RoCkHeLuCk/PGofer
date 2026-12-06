@@ -1,80 +1,414 @@
 ﻿{
-  "Lg": "pt_BR",
-  "Language": "Portugues Brasil",
-
-  "Error_IconNoFound": "Icone: '%s' não encontrado",
-
-  "Error_XML_Save": "XML: Ao salvar '%s', mensagem '%s'.",
-  "Error_XML_Load": "XML: Arquivo corrompido '%s'.",
-  "Error_XML_LoadValue": "XML: Item '%s', propriedade '%s' do arquivo: '%s'.",
-
-  "About_Vault": "Pasta Criptografada 'AES'",
-
-  "Error_VaultSave": "Erro: '%s' was not saved.",
-  "Error_VaultLoad": "Erro: '%s' corrupt file or wrong password.",
-  "Error_ThemeLoad": "Erro: '%s' not load file: '%s'.",
-
-  "Error_Interpreter_(": "'(' Esperado.",
-  "Error_Interpreter_)": "')' Esperado.",
-  "Error_Interpreter_,": "',' Esperado.",
-  "Error_Interpreter_;": "';' Esperado.",
-  "Error_Interpreter_.": "'.' Esperado.",
-  "Error_Interpreter_Begin": "'Begin' Esperado.",
-  "Error_Interpreter_Boolean": "Expressão Booleana esperada.",
-  "Error_Interpreter_Const": "Constante é somente leitura.",
-  "Error_Interpreter_Div0": "Divisão por 0.",
-  "Error_Interpreter_Do": "'Do' esperado.",
-  "Error_Interpreter_End": "'End' Esperado.",
-  "Error_Interpreter_Expression": "Expressão Invalida.",
-  "Error_Interpreter_Id": "Identificador esperado.",
-  "Error_Interpreter_IdExist": "Identificador esperado ou já existente.",
-  "Error_Interpreter_IdUnRec": "Identificador não reconhecido.",
-  "Error_Interpreter_Loop": "Loops Excedidos.",
-  "Error_Interpreter_Math": "Operação não reconhecida.",
-  "Error_Interpreter_Pow": "Potencia Invalida.",
-  "Error_Interpreter_Root": "Raiz Invalida.",
-  "Error_Interpreter_Struct": "Extrutura não reconhecida.",
-  "Error_Interpreter_Then": "'Then' Esperado.",
-  "Error_Interpreter_ToDownTo": "'To' ou 'DownTo' esperado.",
-  "Error_Interpreter_Until": "'Until' esperado.",
-  "Error_Interpreter_Unrecog": "Comando ou valor não reconhecido.",
-  "Error_Interpreter_Variable": "Variavel esperada.",
-  "Error_Interpreter_MemberNotFound": "não contem em '%s'",
-  "Error_Interpreter_TypeMismatch": "Identificador existente '%s', tipos Incompatível '%s'",
-
-  "Error_Folder_NoCreate": "Erro: Não foi possivel criar a pasta '%S'",
-  "Error_Folder_NoFound": "Erro: Pasta não encontrada '%S'",
-
-  "Warning_Interpreter_AutoRename": "O item '%s', foi renomeado para '%s'.",
-  "Warning_Interpreter_Stack": "Vazamento de Memoria na linha '%d' terminou com: %d",
-  "Warning_Interpreter_Redeclare": "'%s' Identificador Redeclarado.",
-  "Warning_Interpreter_Moved": "'%s' Identificador Redeclarado e movido para '%s'.",
-
-  "Ok_ShellExecute_Executed": "OK: Executado com exito.",
-
-  "Error_ShellExecute_FileNotFound": "O arquivo especificado não foi encontrado.",
-  "Error_ShellExecute_PathNotFound": "O caminho da pasta não foi encontrado.",
-  "Error_ShellExecute_BadFormat": "O arquivo não é um executável válido ou é incompatível com a arquitetura (32/64 bits).",
-  "Error_ShellExecute_AccessDenied": "O sistema negou o acesso. Tente executar como administrador.",
-  "Error_ShellExecute_AssociationIncomplete": "A associação do arquivo está incompleta ou corrompida.",
-  "Error_ShellExecute_DDEBusy": "A operação DDE não pôde ser concluída porque o sistema está ocupado.",
-  "Error_ShellExecute_DDEFail": "Falha na transação DDE.",
-  "Error_ShellExecute_DDETimeout": "O tempo de resposta da transação DDE expirou.",
-  "Error_ShellExecute_DLLNotFound": "Uma biblioteca DLL necessária para esta operação não foi encontrada.",
-  "Error_ShellExecute_NoAssociation": "Não há aplicativo instalado associado a este tipo de arquivo.",
-  "Error_ShellExecute_OutOfMemory": "Não há memória ou recursos de sistema suficientes para executar o arquivo.",
-  "Error_ShellExecute_ShareViolation": "O arquivo está sendo usado por outro processo.",
-  "Error_ShellExecute_UnknownError": "Executar o arquivo Código Desconhecido '%d'.",
-
-  "Error_Link_SingleInstance": "Link '%s' já esta em execução.",
-
-  "Error_RawInput_NInstal": "RawInput: Não instalado",
-
-  "Ok_HotKey_SetNone": "OK: HotHey definido para Desligado.",
-  "Ok_HotKey_SetAsyncInput": "OK: HotHey definido para AsyncInput.",
-  "Ok_HotKey_SetHookInput": "OK: HotHey definido para HookInput.",
-  "Ok_HotKey_SetRawInput": "OK: HotHey definido para RawInput.",
-  "Hint_HotKey_InhibitSupport": "Hint: Inibição de tecla não suportada no modo Ansync e RawInput."
-
-}
-
+   "Language": {
+      "Code": "pt_BR",
+      "Name": "Português Brasil"
+   },
+   "Error": {
+      "@": "Erro",
+      "Const": "Constante é somente leitura",
+      "Div0": "Divisão por 0",
+      "Expected": "'%s' Esperado",
+      "Expression": "Expressão Invalida",
+      "ExtraCloser": "Fechamento extra '%s'",
+      "Format": "Formato de parâmetros da chave '%s' invalida",
+      "Id": "Identificador esperado",
+      "IdUnrecognized": "Identificador '%s' não reconhecido",
+      "LoopLimit": "Loops Excedidos",
+      "MemberNotFound": "Class '%s' não contem membro '%s'",
+      "NoArgsSupported": "Argumentos não suportados em %s",
+      "Root": "Raiz Invalida",
+      "Structure": "Estrutura '%s' não reconhecida",
+      "LangStruct": "Estrutura invalida para '%s'",
+      "TooFewParams": "Parâmetros insuficientes",
+      "Typecast": "Propriedade '%s' com tipos incompatíveis '%s'",
+      "TypeMismatch": "Identificador existente '%s', tipos Incompatível '%s'",
+      "Unrecognized": "Comando ou valor '%s' não reconhecido",
+      "Runtime": "Construção em tempo de execução '%s'"
+   },
+   "Debug": {
+      "@": "Depuração",
+      "Breakpoint": "Ponto de parada em [%s]",
+      "Dump_Begin": "--- %s Lista de Tokens ---",
+      "Dump_End": "--- Lista de Tokens Finalizada ---",
+      "Dump": "%s[%d] Kind: %s | Val: %s | Coord: %s",
+      "MemoryLeaks_Begin": "--- %s Lista Vazamento de Memoria ---",
+      "MemoryLeaks_End": "--- Lista Vazamento de Memoria Finalizada ---",
+      "MemoryLeaks_Stack": "[%s] terminou com: %d",
+      "MemoryLeaks_Value": "%s - %d",
+      "HotKey_ShortBegin": "--- Lista de Teclas Pressionadas ---",
+      "HotKey_ShortKey": "Tecla [%s] código '%s'",
+      "HotKey_ShortEnd": "--- Lista de Teclas Finalizada ---"
+   },
+   "Warning": {
+      "@": "Aviso",
+      "AutoRename": "O item '%s', foi renomeado para '%s'",
+      "Moved": "'%s' Identificador Redeclarado e movido para '%s'",
+      "Redeclare": "'%s' Identificador Redeclarado",
+      "XMLRestoreBackup": "Backup '%s' foi restaurado",
+      "SchedulerNoFound": "Agendador de tarefa '%s' não encontrado",
+      "LinkSingleInstance": "O Arquivo '%s' já esta em execução",
+      "CollectDad": "CollectDad não encontrado como Parente de '%s'",
+      "Folder_NoCreate": "Não foi possível criar a pasta '%s'",
+      "Folder_NoFound": "Pasta não encontrada '%s'",
+      "WinAPIFail": "Falha no '%s' - %s",
+      "SchedulerXMLNoFound": "Agendador de tarefas '%s' - Arquivo XML '%s' não encontrado",
+      "SchedulerXMLNoWorking": "Agendador de tarefas '%s' - Arquivo XML '%s' não é válido ou não pode ser carregado",
+      "ServiceTimeout": "'%s' Tempo limite atingido aguardando mudança de estado",
+      "VaultLoad": "Vault '%s' corrupt file or wrong password",
+      "VaultSave": "Vault '%s' was not saved",
+      "XMLLoad": "XML: Arquivo corrompido '%s'",
+      "XMLLoadValue": "XML: Item '%s', propriedade '%s' do arquivo: '%s'",
+      "XMLSave": "XML: Ao salvar '%s', mensagem '%s'",
+      "HotKeyHook": "HotKeyHook, Não foi possível instalar o gancho"
+   },
+   "Ok": {
+      "@": "Ok"
+   },
+   "Info": {
+      "@": "Informação",
+      "LogFilter": "Filtro de log [%s]",
+      "HotKeySetDisabled": "HotKey Desligado",
+      "HotKeySetAsync": "HotKey definido para AsyncInput",
+      "HotKeySetHook": "HotKey definido para HookInput",
+      "HotKeyDebugMode": "HotKey não pode ser definido HookInput em modo Debug",
+      "LinkPipeLine": "--- PipeLine de '%s' ---"
+   },
+   "Status": {
+      "@": "Status",
+      "Invalid": "Inválido",
+      "Locked": "Trancado",
+      "Disabled": "Desativado",
+      "ReadOnly": "Somente Leitura",
+      "Namespace": "Namespace",
+      "Internal": "Interno",
+      "Expanded": "Expandido",
+      "HasChildren": "Tem Filhos"
+   },
+   "Classes": {
+      "ClipBoard": {
+         "@": "Área de transferência",
+         "Clear": "Limpar a área de transferência",
+         "CopyFromText": "Copiar texto para a área de transferência\nParâmetros: Texto",
+         "GetFormat": "Obter o formato atual do conteúdo da área de transferência",
+         "LoadFromFile": "Carregar conteúdo da área de transferência a partir de um arquivo\nParâmetros: Nome do arquivo",
+         "PasteToText": "Colar o conteúdo da área de transferência como texto",
+         "SaveToFile": "Salvar o conteúdo da área de transferência em arquivo\nParâmetros: Nome do arquivo"
+      },
+      "Environment": {
+         "@": "Ambiente global do programa",
+         "DateTimeNow": "Obter data e hora formatada.\nParâmetros: Formato",
+         "PGoferPath": "Caminho base do programa",
+         "LanguageName": "Nome do idioma ativo",
+         "LoopLimit": "Limite de repetições do interpretador",
+         "ReplyFormat": "Formato das respostas geradas pelo programa",
+         "ReplyPrefix": "Definir se as respostas devem ter prefixo",
+         "ReportMemoryLeaks": "Controlar relatório de vazamentos de memória"
+      },
+      "File": {
+         "@": "Manipulador de arquivos",
+         "Copy": "Copiar arquivo\nParâmetros: Origem, Destino, Flags",
+         "Delete": "Excluir arquivo\nParâmetros: Arquivo, Flags",
+         "DirExists": "Verificar se diretório existe\nParâmetros: Diretório",
+         "Exec": "Executar arquivo\nParâmetros: Arquivo, Parâmetros, Diretório, ShowControl, Operação, Prioridade",
+         "ExtractDir": "Extrair diretório de um caminho",
+         "ExtractExt": "Extrair extensão de um arquivo",
+         "ExtractName": "Extrair nome do arquivo",
+         "ExtractPath": "Extrair caminho do arquivo",
+         "GetAttrib": "Obter atributos do arquivo",
+         "GetSize": "Obter tamanho do arquivo",
+         "GetTimeAccess": "Obter data/hora de acesso do arquivo",
+         "GetTimeCreate": "Obter data/hora de criação do arquivo",
+         "GetTimeModify": "Obter data/hora de modificação do arquivo",
+         "LoadFromText": "Carregar conteúdo de arquivo como texto\nParâmetros: Nome do arquivo",
+         "MkDir": "Criar diretório\nParâmetros: Diretório",
+         "MkLink": "Criar link simbólico\nParâmetros: Origem, Destino, Flags",
+         "Move": "Mover arquivo\nParâmetros: Origem, Destino, Flags",
+         "FileDialog": "Abrir diálogo de arquivo\nParâmetros: Diretório",
+         "DirDialog": "Abrir diálogo de diretório\nParâmetros: Diretório",
+         "PathExpand": "Expandir caminho",
+         "PathUnExpand": "Reduzir caminho",
+         "Rename": "Renomear arquivo\nParâmetros: Origem, Destino, Flags",
+         "SaveToText": "Salvar texto em arquivo\nParâmetros: Nome do arquivo, Texto",
+         "Script": "Executar script de arquivo\nParâmetros: Nome do arquivo, Esperar",
+         "Search": "Procurar arquivo\nParâmetros: Nome do arquivo, Lista de diretórios",
+         "SetAttrib": "Definir atributos do arquivo\nParâmetros: Nome do arquivo, Flags",
+         "SetDateTime": "Definir datas do arquivo\nParâmetros: Nome do arquivo, Criação, Modificação, Acesso",
+         "Encrypt": {
+            "@": "Criptografia de arquivos",
+            "AESEncryptFile": "Criptografar arquivo com AES\nParâmetros: Origem, Destino, Senha",
+            "AESDecryptFile": "Descriptografar arquivo com AES\nParâmetros: Origem, Destino, Senha",
+            "AESEncryptStringToFile": "Criptografar texto para arquivo com AES\nParâmetros: Texto, Destino, Senha",
+            "AESDecryptFileToString": "Descriptografar arquivo AES para texto\nParâmetros: Origem, Senha",
+            "DPAPIEncryptFile": "Criptografar arquivo com DPAPI\nParâmetros: Origem, Destino, Entropia",
+            "DPAPIDecryptFile": "Descriptografar arquivo com DPAPI\nParâmetros: Origem, Destino, Entropia",
+            "DPAPIEncryptStringToFile": "Criptografar texto para arquivo com DPAPI\nParâmetros: Texto, Destino, Entropia",
+            "DPAPIDecryptFileToString": "Descriptografar arquivo DPAPI para texto\nParâmetros: Origem, Entropia"
+         }
+      },
+      "Folder": {
+         "@": "Pasta",
+         "_Expanded": "Expandir a pasta"
+      },
+      "Key": {
+         "@": "Teclado",
+         "AllUp": "Liberar todas as teclas pressionadas",
+         "ExecMacro": "Executar macro de teclas\nParâmetros: Texto da macro, Delay",
+         "FromChar": "Converter caractere em código de tecla",
+         "IsPress": "Verificar se a tecla está pressionada",
+         "SetPress": "Pressionar tecla\nParâmetros: Código da tecla",
+         "SetUp": "Soltar tecla\nParâmetros: Código da tecla",
+         "ToChar": "Converter código de tecla em caractere"
+      },
+      "Math": {
+         "@": "Operações matemáticas",
+         "Abs": "Retornar valor absoluto",
+         "ArcCos": "Retornar arcocosseno",
+         "ArcSin": "Retornar arcoseno",
+         "ArcTan": "Retornar arcotangente",
+         "Bin": "Converter valor inteiro para binário",
+         "Cos": "Retornar cosseno",
+         "Cosecant": "Retornar co-secante",
+         "Cotan": "Retornar cotangente",
+         "DegToGrad": "Converter graus em gradianos",
+         "DegToRad": "Converter graus em radianos",
+         "Format": "Formatar valor com opção de prefixo e formato",
+         "GradToDeg": "Converter gradianos em graus",
+         "GradToRad": "Converter gradianos em radianos",
+         "Hex": "Converter valor inteiro para hexadecimal",
+         "Hypot": "Calcular hipotenusa",
+         "Log": "Calcular logaritmo de base especificada",
+         "RadToDeg": "Converter radianos em graus",
+         "RadToGrad": "Converter radianos em gradianos",
+         "Randomized": "Inicializar gerador de números aleatórios",
+         "Random": "Gerar número aleatório até o valor máximo",
+         "Secant": "Retornar secante",
+         "Sin": "Retornar seno",
+         "Tan": "Retornar tangente"
+      },
+      "Process": {
+         "@": "Gerenciamento de processos",
+         "FileToPID": "Obter PID a partir do nome do arquivo",
+         "PIDToFile": "Obter nome do arquivo a partir do PID",
+         "GetPriority": "Obter prioridade de processo\nParâmetros: PID ou nome do arquivo",
+         "GetForeground": "Obter identificador do processo em primeiro plano",
+         "GetFocusedControl": "Obter identificador do controle com foco",
+         "Kill": "Finalizar processo\nParâmetros: PID ou nome do arquivo",
+         "SetPriority": "Definir prioridade do processo\nParâmetros: PID ou nome do arquivo, Prioridade"
+      },
+      "Registry": {
+         "@": "Registro do Windows",
+         "Delete": "Excluir valor do registro\nParâmetros: RootKey, Chave, Valor",
+         "Read": "Ler valor do registro\nParâmetros: RootKey, Chave, Valor",
+         "Write": "Escrever valor no registro\nParâmetros: RootKey, Chave, Valor, Dados",
+         "Environment": {
+            "@": "Variáveis de ambiente do Windows",
+            "Delete": "Excluir variável de ambiente\nParâmetros: Nome da variável",
+            "Read": "Ler variável de ambiente\nParâmetros: Nome da variável",
+            "Write": "Escrever variável de ambiente\nParâmetros: Nome da variável, Valor",
+            "Add": "Adicionar variável de ambiente\nParâmetros: Nome da variável, Valor",
+            "Remove": "Remover valor de uma variável de ambiente\nParâmetros: Nome da variável, Valor"
+         }
+      },
+      "Scheduler": {
+         "@": "Agendador de tarefas do Windows\nUse máscara * para selecionar múltiplas tarefas",
+         "MachineName": "Nome da máquina ou IP do computador",
+         "Run": "Executar tarefa(s)\nParâmetros: Nome da tarefa (*)",
+         "Stop": "Parar tarefa(s)\nParâmetros: Nome da tarefa (*)",
+         "Delete": "Excluir tarefa(s)\nParâmetros: Nome da tarefa (*)",
+         "SetConfig": "Configurar tarefa(s)\nParâmetros: Nome da tarefa (*), Habilitado: 0 ou 1",
+         "GetConfig": "Obter configuração da tarefa(s)\nParâmetros: Nome da tarefa (*)",
+         "Exists": "Verificar se tarefa existe\nParâmetros: Caminho da tarefa",
+         "GetLastResult": "Obter último resultado\nParâmetros: Nome da tarefa (*)",
+         "RegisterXML": "Registrar tarefa a partir de XML\nParâmetros: Caminho da tarefa, Arquivo XML"
+      },
+      "Service": {
+         "@": "Serviço do Windows\nUse máscara * para selecionar múltiplos serviços",
+         "LastError": "Último erro do serviço",
+         "MachineName": "Nome da máquina ou IP do computador",
+         "create": "Criar serviço\nParâmetros: Nome do serviço, Nome do display, Caminho do Executável",
+         "Delete": "Excluir serviço\nParâmetros: Nome do serviço (*)",
+         "GetConfig": "Obter configuração do serviço\nParâmetros: Nome do serviço (*)",
+         "GetDescription": "Obter descrição do serviço\nParâmetros: Nome do serviço (*)",
+         "GetStatus": "Obter status do serviço\nParâmetros: Nome do serviço (*)",
+         "SetConfig": "Configurar o inicio do Serviço\nParâmetros: Nome do serviço (*), Configuração: 0: Boot, 1: Sistema, 2: Automático, 3: Manual, 4: Desativado",
+         "SetDescription": "Configurar descrição do serviço\nParâmetros: Nome do serviço (*), Descrição",
+         "SetState": "Configurar estado do serviço\nParâmetros: Nome do serviço (*), Estado: 1: Parado, 4: Rodando, 7: Pausado",
+         "WaitFor": "Aguardar estado especificado do serviço\nParâmetros: Nome do serviço (*), Estado: 1: Parado, 4: Rodando, 7: Pausado, Tempo de espera em milissegundos"
+      },
+      "Sound": {
+         "@": "Controle de som do Windows",
+         "GetDevList": "Obter lista de dispositivos de som",
+         "GetVolume": "Obter volume do driver de som\nParâmetros: SoundDriver",
+         "Mute": "Ativar/desativar mudo\nParâmetros: SoundDriver",
+         "PlayFile": "Tocar arquivo de som\nParâmetros: Nome do arquivo, Flag",
+         "SetVolume": "Definir volume do driver de som\nParâmetros: SoundDriver, Volume",
+         "SetDevice": "Selecionar dispositivo de som\nParâmetros: SoundDriver, Valor",
+         "VolumeStepUp": "Aumentar volume\nParâmetros: SoundDriver",
+         "VolumeStepDown": "Diminuir volume\nParâmetros: SoundDriver"
+      },
+      "Windows": {
+         "@": "Ações de janela e sistema do Windows",
+         "DialogMessage": "Exibir caixa de diálogo simples\nParâmetros: Texto",
+         "FindWindow": "Localizar janela pelo nome ou classe\nParâmetros: Valor",
+         "GetTextFromPoint": "Obter texto do controle sob o ponteiro",
+         "LockWorkStation": "Bloquear estação de trabalho",
+         "MonitorPower": "Controlar energia do monitor\nParâmetros: OnOff",
+         "PrtScreen": "Capturar região da tela\nParâmetros: Altura, Largura, Top, Left, Arquivo",
+         "SendMessage": "Enviar mensagem para janela\nParâmetros: Classe, Mensagem, wParam, lParam",
+         "SetScreen": "Alterar resolução de tela\nParâmetros: Altura, Largura, Monitor",
+         "SetSuspendState": "Suspender ou hibernar\nParâmetros: Habilitado",
+         "ShowMessage": "Exibir mensagem\nParâmetros: Texto",
+         "ShutDown": "Desligar/reiniciar o sistema\nParâmetros: Valor",
+         "MoveToCurrentDesktop": "Mover aplicação para o desktop atual",
+         "Mouse": {
+            "@": "Controle de posição do cursor",
+            "CursorPosX": "Posição X do cursor",
+            "CursorPosY": "Posição Y do cursor"
+         }
+      },
+      "Copy": {
+         "@": "Copiar parte de uma string\nParâmetros: Valor, Inicio, Contagem"
+      },
+      "Delete": {
+         "@": "Excluir parte de uma string\nParâmetros: Valor, Inicio, Contagem"
+      },
+      "Insert": {
+         "@": "Inserir texto em uma string\nParâmetros: Destino, Valor, Inicio"
+      },
+      "Delay": {
+         "@": "Aguardar um tempo\nParâmetros: Milissegundos"
+      },
+      "Read": {
+         "@": "Ler texto do usuário\nParâmetros: Título, Valor padrão"
+      },
+      "If": {
+         "@": "Avaliar condição if\nParâmetros: Condição, Verdadeiro, Falso"
+      },
+      "For": {
+         "@": "Executar loop for\nParâmetros: Expressão de controle"
+      },
+      "While": {
+         "@": "Executar loop while\nParâmetros: Condição"
+      },
+      "Repeat": {
+         "@": "Executar loop repeat\nParâmetros: Condição"
+      },
+      "IsDef": {
+         "@": "Verificar se identificador existe\nParâmetros: Nome"
+      },
+      "UnDef": {
+         "@": "Remover identificador\nParâmetros: Nome"
+      },
+      "Write": {
+         "@": "Escrever no console\nParâmetros: Texto, Nova linha, Tipo de log"
+      },
+      "WriteLN": {
+         "@": "Escrever no console com nova linha\nParâmetros: Texto, Tipo de log"
+      },
+      "LogFilter": {
+         "@": "Ajustar ou ler filtro de log"
+      },
+      "Move": {
+         "@": "Move ou renomeia um elemento (Triggers ou Pastas)\nParâmetros: Origem, Destino"
+      },
+      "AutoFill": {
+         "@": "Auto Preenchimento de texto",
+         "Text": "Texto a ser Escrito",
+         "Mode": "Modo de execução do AutoFill\nParâmetros: 0: Escrever, 1: Enviar, 2: Copiar, 3: Copiar e Colar, 4: Executar como script",
+         "Speed": "Velocidade da execução em milissegundos",
+         "Delay": "Atraso antes da execução em milissegundos",
+         "Write": "Escreve o texto digitando na aplicação ativa",
+         "Send": "Enviar o texto para o controle ativo",
+         "Copy": "Copiar o texto para a área de transferência",
+         "CopyPaste": "Copiar o texto e colá-lo na aplicação",
+         "Script": "Executar o texto como script"
+      },
+      "AutoFillDef": {
+         "@": "Cria um AutoFill.\nNão há parâmetros para sua criação"
+      },
+      "HotKey": {
+         "@": "Atalho de teclado Globais",
+         "HotKeysHex": "Sequência de teclas em formato hexadecimal",
+         "Detect": "Tipo de detecção do evento de tecla\nParâmetros: 0: Pressionando, 1: Pressionado, 2: Solto, 3: Wheel",
+         "Inhibit": "Impede a propagação do atalho para o sistema\nSó funciona com detecção Pressionado e método HookInput",
+         "Script": "Script executado quando o atalho for disparado",
+         "StrictOrder": "Exige que as teclas sejam pressionadas na ordem definida",
+         "Disabled": "Desativa o HotKey"
+      },
+      "HotKeyDef": {
+         "@": "Cria um HotKey.\nNão há parâmetros para sua criação",
+         "SetInputType": "Define o modo de entrada do HotKey\nParâmetros: 0: Desabilitado, 1: AsyncInput, 2: HookInput",
+         "GetInputType": "Obtém o modo de entrada do HotKey",
+         "InputRestart": "Reinicia o mecanismo de entrada do HotKey",
+         "ShootKeysList": "Exibe a lista de teclas pressionadas",
+         "ShootKeysClear": "Limpa a lista de teclas pressionadas"
+      },
+      "Link": {
+         "@": "Link para execução de arquivos ou programas",
+         "FileName": "Caminho do arquivo ou programa alvo",
+         "Parameter": "Parâmetros de execução do link",
+         "Directory": "Diretório de trabalho do link",
+         "State": "Estado de execução do link.\nParâmetros: 0: Oculto, 1: Normal, 2: Minimizado, 3: Maximizado",
+         "SingleInstance": "Impede execução simultânea do mesmo link",
+         "Priority": "Prioridade de execução do link.\nParâmetros: 0: Baixa, 1: Abaixo do normal, 2: Normal, 3: Acima do normal, 4: Alta, 5: Tempo real",
+         "RunAdmin": "Executa o link com privilégios de administrador",
+         "CaptureMsg": "Captura mensagens do processo executado",
+         "ScriptBefor": "Script executado antes da execução do link",
+         "ScriptAfter": "Script executado após a execução do link",
+         "isFileExist": "Indica se o arquivo alvo existe",
+         "isFileRepeat": "Indica se existe outro link com o mesmo alvo e parâmetros",
+         "isDirExist": "Indica se o diretório de trabalho existe",
+         "CanExecute": "Permite ou bloqueia a execução do link",
+         "isRunning": "Indica se o link está em execução",
+         "WaitFor": "Espera a execução do link terminar",
+         "RunAsAdmin": "Executa o link como administrador",
+         "KillMe": "Finaliza o processo associado ao link"
+      },
+      "LinkDef": {
+         "@": "Cria um Link.\nNão há parâmetros para sua criação",
+         "Auto": "Carrega links automaticamente a partir de um diretório e máscara"
+      },
+      "Task": {
+         "@": "Task executado em resposta a eventos do ciclo de vida do programa",
+         "Occurrence": "Número de vezes que o Task já foi executado",
+         "Repeats": "Número máximo de execuções do Task.\n0: sem limite",
+         "Script": "Script executado quando o Task for disparado",
+         "Disabled": "Desativa o Task",
+         "Trigger": "Tipo do evento que dispara o Task.\nParâmetros: 0: Inicializar, 1: Finalizar, 3: Windows Shutdown",
+         "Run": "Executa o Task imediatamente"
+      },
+      "TaskDef": {
+         "@": "Cria um Task.\nNão há parâmetros para sua criação"
+      },
+      "TriggerFolder":{
+         "@": "Pasta",
+         "_Namespace": "A Pasta vira um namespace (Escopo)"
+      },
+      "Vault": {
+         "@": "Vault para armazenar itens em um arquivo protegido com senha",
+         "_FileName": "Caminho do arquivo do vault",
+         "_Password": "Senha utilizada para abrir o vault",
+         "_SavePassword": "Guarda a senha para uso posterior",
+         "_AutoLock": "Tempo em minutos para bloquear o vault automaticamente",
+         "_Locked": "Bloqueia ou desbloqueia o vault"
+      },
+      "VaultDef": {
+         "@": "Cria um Vault.\nNão há parâmetros para sua criação"
+      }
+   },
+   "Ok_ShellExecute_Executed": "OK: Executado com exito",
+   "Error_ShellExecute_FileNotFound": "O arquivo especificado não foi encontrado",
+   "Error_ShellExecute_PathNotFound": "O caminho da pasta não foi encontrado",
+   "Error_ShellExecute_BadFormat": "O arquivo não é um executável válido ou é incompatível com a arquitetura (32/64 bits)",
+   "Error_ShellExecute_AccessDenied": "O sistema negou o acesso Tente executar como administrador",
+   "Error_ShellExecute_AssociationIncomplete": "A associação do arquivo está incompleta ou corrompida",
+   "Error_ShellExecute_DDEBusy": "A operação DDE não pôde ser concluída porque o sistema está ocupado",
+   "Error_ShellExecute_DDEFail": "Falha na transação DDE",
+   "Error_ShellExecute_DDETimeout": "O tempo de resposta da transação DDE expirou",
+   "Error_ShellExecute_DLLNotFound": "Uma biblioteca DLL necessária para esta operação não foi encontrada",
+   "Error_ShellExecute_NoAssociation": "Não há aplicativo instalado associado a este tipo de arquivo",
+   "Error_ShellExecute_OutOfMemory": "Não há memória ou recursos de sistema suficientes para executar o arquivo",
+   "Error_ShellExecute_ShareViolation": "O arquivo está sendo usado por outro processo",
+   "Error_ShellExecute_UnknownError": "Executar o arquivo Código Desconhecido '%d'",
+   "Hint_HotKey_InhibitSupport": "Hint: Inibição de tecla não suportada no modo Ansync e RawInput"
+}

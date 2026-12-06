@@ -6,7 +6,6 @@ uses
   PGofer.Core, PGofer.Runtime;
 
 type
-  {$M+}
   [TPGClassReg('Commands')]
   TPGSound = class( TPGItemClass )
   private
@@ -21,7 +20,6 @@ type
     function VolumeStepUp( SoundDriver: Cardinal ): Integer;
     function VolumeStepDown( SoundDriver: Cardinal ): Integer;
   end;
-  {$TYPEINFO ON}
 
 implementation
 

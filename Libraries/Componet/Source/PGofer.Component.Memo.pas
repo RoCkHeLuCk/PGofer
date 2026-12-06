@@ -422,7 +422,9 @@ procedure TMemoEx.SetTextSilent(const AValue: String);
 var
   OldEvent: TNotifyEvent;
 begin
-  if Text = AValue then Exit;
+  if (Self.Focused) or (Text = AValue) then
+    Exit;
+
   OldEvent := OnChange;
   try
     OnChange := nil;

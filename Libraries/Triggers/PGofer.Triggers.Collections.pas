@@ -106,7 +106,7 @@ begin
   inherited Create(AParent, AName);
   Self.Internal := False;
   FClassList := TClassList.Create();
-  FFileName := TPGKernel.PathData + AName + '.xml';
+  FFileName := TPGKernel.DataPath + AName + '.xml';
 end;
 
 destructor TPGItemCollectTrigger.Destroy();
@@ -203,7 +203,7 @@ procedure TPGItemCollectTrigger.XMLSaveToFile();
       except
         on E: Exception do
         begin
-          TPGKernel.ConsoleTr('Error_XML_Save', [FFileName, E.Message]);
+          TPGKernel.LogTr(pgLogWarning, 'XMLSave', [FFileName, E.Message], True);
           Exit;
         end;
       end;
@@ -220,7 +220,7 @@ procedure TPGItemCollectTrigger.XMLSaveToFile();
         end;
       except
         on E: Exception do
-          TPGKernel.ConsoleTr('Error_XML_Save', [AFileName, E.Message]);
+          TPGKernel.LogTr(pgLogWarning, 'XMLSave', [FFileName, E.Message], True);
       end;
     finally
       LMemStream.Free;
@@ -271,7 +271,7 @@ procedure TPGItemCollectTrigger.XMLLoadFromStream(const AItemDad: TPGItem; const
               AProp.SetValue(LItem, UnicodeString(XMLNodeProperty.Text));
           end;
         except
-          TPGKernel.ConsoleTr('Error_XML_LoadValue', [AXMLNode.NodeName, AProp.Name, FFileName]);
+          TPGKernel.LogTr(pgLogWarning, 'XMLLoadValue', [AXMLNode.NodeName, AProp.Name, FFileName], True);
         end;
       end;
     end;
@@ -317,7 +317,7 @@ begin
       LXMLDocument.Active := True;
       LXMLRoot := LXMLDocument.DocumentElement;
     except
-      TPGKernel.ConsoleTr('Error_XML_Load',[FFileName]);
+      TPGKernel.LogTr(pgLogWarning, 'XMLLoad', [FFileName], True);
     end;
     if Assigned(LXMLRoot) then
     begin
@@ -374,7 +374,7 @@ begin
     if TFile.Exists(FFileName) then
        TFile.Delete(FFileName);
     TFile.Copy(LBackupFile, FFileName, True);
-    TPGKernel.ConsoleTr('Warning_RestoreBackup', [LBackupFile]);
+    TPGKernel.LogTr(pgLogWarning, 'XMLRestoreBackup', [LBackupFile], True);
   end;
 end;
 

@@ -8,7 +8,6 @@ uses
 type
   // ????????? Arrumar o Deg, RAD, GRA do Math
 
-  {$M+}
   [TPGClassReg('Commands')]
   TPGMath = class( TPGItemClass )
   private
@@ -38,7 +37,6 @@ type
     function Sin( Valor: Extended ): Extended;
     function Tan( Valor: Extended ): Extended;
   end;
-  {$TYPEINFO ON}
 
 implementation
 

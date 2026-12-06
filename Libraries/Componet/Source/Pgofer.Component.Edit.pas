@@ -422,7 +422,9 @@ procedure TEditEx.SetTextSilent(const AValue: String);
 var
   OldEvent: TNotifyEvent;
 begin
-  if Self.Text = AValue then Exit;
+  if (Self.Focused) or (Text = AValue) then
+    Exit;
+
   FSilent := True;
   OldEvent := Self.OnChange;
   Self.OnChange := nil;

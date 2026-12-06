@@ -6,7 +6,6 @@ uses
   PGofer.Core, PGofer.Runtime;
 
 type
-  {$M+}
   [TPGClassReg('Commands')]
   TPGProcess = class( TPGItemClass )
   private
@@ -20,7 +19,6 @@ type
     function Kill( PID: string ): Boolean;
     function SetPriority( PID: string; Priority: Byte ): Boolean;
   end;
-  {$TYPEINFO ON}
 
 implementation
 

@@ -7,7 +7,6 @@ uses
 
 type
 
-  {$M+}
   [TPGClassReg('Commands')]
   TPGKey = class( TPGItemClass )
   private
@@ -16,12 +15,11 @@ type
     procedure AllUp( );
     procedure ExecMacro( Text: string; Delay: Cardinal );
     function FromChar( Key: Char ): SmallInt;
-    function isPress( Key: Word ): Boolean;
+    function IsPress( Key: Word ): Boolean;
     procedure SetPress( Key: SmallInt );
     procedure SetUp( Key: SmallInt );
     function ToChar( Key: SmallInt ): Char;
   end;
-  {$TYPEINFO ON}
 
 implementation
 

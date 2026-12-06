@@ -9,19 +9,19 @@ uses
   PGofer.Triggers, PGofer.Triggers.HotKeys.Controls;
 
 type
-  {$M+}
   [TPGClassReg('Defines', 'HotKeyDef')]
   TPGHotKey = class(TPGItemTrigger)
   private
     FKeys: TList<Word>;
     FDetect: Byte;
     FInhibit: Boolean;
+    FStrictOrder: Boolean;
     FScript: TStrings;
 
     function GetKeysHex(): string;
     procedure SetKeysHex(const AValue: string);
     procedure SetInhibit(const AValue: Boolean);
-    function GetScript: string;
+    function GetScript(): string;
     procedure SetScript(const AValue: string);
 
     class var FInputLock: TCriticalSection;
@@ -30,6 +30,7 @@ type
     class var FOnProcessKeys: TProcessKeys;
     class var FTypeInput: TThread;
     class var FTypeIndex: Byte;
+
     class function LocateHotKeys(const AKeys: TList<Word>): TPGHotKey;
     class function DefaultOnProcessKeys(const AParamInput: TParamInput): Boolean;
     procedure SetDetect(const Value: Byte);
@@ -46,20 +47,18 @@ type
     property Keys: TList<Word> read FKeys;
   published
     property HotKeysHex: string read GetKeysHex write SetKeysHex;
-    [TPGAbout('0:Down; 1:Press; 2:Up; 3:Wheel;')]
     property Detect: Byte read FDetect write SetDetect;
     property Inhibit: Boolean read FInhibit write SetInhibit;
     property Script: string read GetScript write SetScript;
     property Disabled;
+    property StrictOrder: Boolean read FStrictOrder write FStrictOrder;
 
-    [TPGAbout('0:None; 1:AsyncInput; 2:THookInput;')]
     class procedure SetInputType(const AType: Byte);
     class function  GetInputType(): Byte;
     class procedure InputRestart();
     class procedure ShootKeysList();
     class procedure ShootKeysClear();
   end;
-  {$TYPEINFO ON}
 
   procedure Initialize();
   procedure Finalize();
@@ -112,6 +111,7 @@ begin
   FKeys.Capacity := 20;
   FDetect := 0;
   FInhibit := False;
+  FStrictOrder := True;
   FScript := TStringList.Create;
   inherited Create(AItemDad, AName);
   FHotKeyList.Add(Self);
@@ -123,6 +123,7 @@ begin
     FHotKeyList.Remove(Self);
   FDetect := 0;
   FInhibit := False;
+  FStrictOrder := True;
   FScript.Free;
   FScript := nil;
   FKeys.Clear;
@@ -172,7 +173,7 @@ begin
   Self.Invalid := (FScript.Text.IsEmpty or (FKeys.Count = 0));
 end;
 
-function TPGHotKey.GetScript: string;
+function TPGHotKey.GetScript(): string;
 begin
   Result := FScript.Text;
 end;
@@ -215,7 +216,7 @@ class function TPGHotKey.LocateHotKeys(const AKeys: TList<Word>): TPGHotKey;
 var
   LKeysCount: Word;
   LHotKeys: TPGHotKey;
-  LKeys: Word;
+  LIndex, LKeys: Word;
   LFind: Boolean;
 begin
   Result := nil;
@@ -231,12 +232,25 @@ begin
     and (LHotKeys.FKeys.Count = LKeysCount) then
     begin
       LFind := True;
-      for LKeys in AKeys do
+
+      if LHotKeys.FStrictOrder then
       begin
-        if not LHotKeys.FKeys.Contains(LKeys) then
+        for LIndex := 0 to AKeys.Count - 1 do
         begin
-          LFind := False;
-          Break;
+          if LHotKeys.FKeys[LIndex] <> AKeys[LIndex] then
+          begin
+            LFind := False;
+            Break;
+          end;
+        end;
+      end else begin
+        for LKeys in AKeys do
+        begin
+          if not LHotKeys.FKeys.Contains(LKeys) then
+          begin
+            LFind := False;
+            Break;
+          end;
         end;
       end;
 
@@ -330,20 +344,20 @@ begin
       1:
       begin
         TPGHotKey.FTypeInput := TAsyncInput.Create();
-        TPGKernel.ConsoleTr('Ok_HotKey_SetAsyncInput');
+        TPGKernel.LogTr(pgLogInfo, 'HotKeySetAsync', [], True);
       end;
       2:
       begin
         {$IFNDEF DEBUG}
           TPGHotKey.FTypeInput := THookInput.Create();
-          TPGKernel.ConsoleTr('Ok_HotKey_SetHookInput');
+          TPGKernel.LogTr(pgLogInfo, 'HotKeySetHook', [], True);
         {$ELSE}
-          TPGKernel.Console('HotKey: Debug mode, Set AsyncInput.');
-          //FTypeIndex := 1;
+          TPGKernel.LogTr(pgLogInfo, 'HotKeyDebugMode', [], True);
+          TPGHotKey.SetInputType(1);
         {$ENDIF}
       end;
     else
-      TPGKernel.ConsoleTr('Ok_HotKey_SetNone');
+      TPGKernel.LogTr(pgLogInfo, 'HotKeySetDisabled', [], True);
       FTypeIndex := 0;
     end;
     FInputLock.Leave;
@@ -364,12 +378,10 @@ class procedure TPGHotKey.ShootKeysList();
 var
    LKey : Word;
 begin
-   TPGKernel.Console('**** ShootKeysList Start ****', True);
-   for LKey in TPGHotKey.FShootKeys do
-   begin
-      TPGKernel.Console('  [' + LKey.ToString() + '] - ' + KeyVirtualToStr(LKey), True);
-   end;
-   TPGKernel.Console('**** ShootKeysList End ****', True);
+  TPGKernel.LogTr( pgLogDebug, 'HotKey_ShortBegin', [], True);
+  for LKey in TPGHotKey.FShootKeys do
+    TPGKernel.LogTr( pgLogDebug, 'HotKey_ShortKey', [LKey.ToString(), KeyVirtualToStr(LKey)], True);
+  TPGKernel.LogTr( pgLogDebug, 'HotKey_ShortEnd', [], True);
 end;
 
 

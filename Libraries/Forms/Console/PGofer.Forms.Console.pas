@@ -55,7 +55,7 @@ type
     property AutoClose: Boolean read FAutoClose write SetAutoClose;
     property ShowMessage: Boolean read FShowMessage write FShowMessage;
     property Delay: Cardinal read FDelay write SetDelay;
-    procedure ConsoleNotifyMessage(const AValue: string; const ANewLine, AShow: Boolean );
+    procedure LogNotifyMessage(const AValue: string; const AShow: Boolean);
   end;
 
   {$M+}
@@ -118,7 +118,7 @@ begin
   FDelay := 2000;
   FShowMessage := True;
   FAutoClose := True;
-  TPGKernel.ConsoleNotify := Self.ConsoleNotifyMessage;
+  TPGKernel.LogNotify := Self.LogNotifyMessage;
 end;
 
 procedure TFrmConsole.FormShow( Sender: TObject );
@@ -136,7 +136,7 @@ end;
 procedure TFrmConsole.FormDestroy( Sender: TObject );
 begin
   TmrConsole.Enabled := False;
-  TPGKernel.ConsoleNotify := nil;
+  TPGKernel.LogNotify := nil;
   FDelay := 0;
   FShowMessage := False;
   FAutoClose := False;
@@ -202,7 +202,7 @@ begin
   // fechar se o mouse estiver fora do form
   if ( ( Mouse.CursorPos.X < Left ) or ( Mouse.CursorPos.Y < Top ) or
     ( Mouse.CursorPos.X > Left + Width ) or ( Mouse.CursorPos.Y > Top + Height )
-    ) and ( Self.Visible ) then
+    ) and ( Self.Visible ) and ( FAutoClose ) then
     Self.Close;
 end;
 
@@ -240,8 +240,7 @@ begin
      FDelay := AValue;
 end;
 
-procedure TFrmConsole.ConsoleNotifyMessage(const AValue: string;
-  const ANewLine, AShow: Boolean );
+procedure TFrmConsole.LogNotifyMessage(const AValue: string; const AShow: Boolean);
 begin
   Self.EdtConsole.Lines.BeginUpdate;
   try

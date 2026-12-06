@@ -24,6 +24,7 @@ type
     EdtScript: TMemoEx;
     sptScript: TSplitter;
     CkbDisabled: TCheckBoxEx;
+    CkbStrictOrder: TCheckBoxEx;
     procedure CkbInhibitClick( Sender: TObject );
     procedure CmbDetectChange( Sender: TObject );
     procedure MmoHotKeysEnter( Sender: TObject );
@@ -32,6 +33,7 @@ type
     procedure EdtScriptKeyUp( Sender: TObject; var Key: Word;
       Shift: TShiftState );
     procedure CkbDisabledClick(Sender: TObject);
+    procedure CkbStrictOrderClick(Sender: TObject);
   private
     {$HINTS OFF}
     function OnProcessKeys(AParamInput: TParamInput): Boolean;
@@ -81,9 +83,7 @@ end;
 
 procedure TPGHotKeyFrame.EdtScriptKeyUp( Sender: TObject; var Key: Word; Shift: TShiftState );
 begin
-  if Self.Loading then
-    Exit;
-
+  if Self.Loading then Exit;
   Item.Script := EdtScript.Text;
 end;
 
@@ -130,6 +130,14 @@ begin
     Exit;
 
   Item.Inhibit := CkbInhibit.Checked;
+end;
+
+procedure TPGHotKeyFrame.CkbStrictOrderClick(Sender: TObject);
+begin
+  if Self.Loading then
+    Exit;
+
+  Item.StrictOrder := CkbStrictOrder.Checked;
 end;
 
 procedure TPGHotKeyFrame.CmbDetectChange( Sender: TObject );
@@ -181,6 +189,7 @@ begin
   inherited SyncData();
   CmbDetect.SetIndexSilent( Item.Detect );
   CkbInhibit.SetCheckedSilent( Item.Inhibit );
+  CkbStrictOrder.SetCheckedSilent( Item.StrictOrder );
   CkbDisabled.SetCheckedSilent( Item.Disabled );
   EdtScript.SetTextSilent( Item.Script );
   MmoHotKeys.Text := Item.GetKeysName( );

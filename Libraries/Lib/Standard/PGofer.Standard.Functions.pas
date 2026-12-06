@@ -194,7 +194,7 @@ begin
 
   if (LID <> nil) and (not (LID is TPGFunction)) then
   begin
-    AGrammar.Error('Error_Interpreter_Id', []);
+    TPGKernel.LogTr(pgLogError, 'Id', [], True);
     Exit;
   end;
 

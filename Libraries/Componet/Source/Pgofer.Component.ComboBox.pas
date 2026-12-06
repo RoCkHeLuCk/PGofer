@@ -34,7 +34,8 @@ procedure TPGComboBox.SetIndexSilent(AValue: Integer);
 var
   OldEvent: TNotifyEvent;
 begin
-  if Self.ItemIndex = AValue then Exit;
+  if (Self.Focused) or (Self.ItemIndex = AValue) then
+    Exit;
 
   OldEvent := Self.OnChange;
   Self.OnChange := nil;

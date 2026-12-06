@@ -10,7 +10,7 @@ type
   [TPGClassReg('Commands')]
   TPGEnvironment = class( TPGItemClass )
   private
-    function GetPathCurrent( ): string;
+    function GetPGoferPath( ): string;
     function GetLoopLimit( ): Cardinal;
     procedure SetLoopLimit( Value: Cardinal );
     function GetReplyFormat( ): string;
@@ -19,11 +19,13 @@ type
     procedure SetReplyPrefix( Value: Boolean );
     function GetReportMemoryLeaks: Boolean;
     procedure SetReportMemoryLeaks(const Value: Boolean);
+    function GetLanguageName: string;
   protected
   public
   published
     function DateTimeNow( Format: string ): string;
-    property PathCurrent: string read GetPathCurrent;
+    property PGoferPath: string read GetPGoferPath;
+    property LanguageName: string read GetLanguageName;
     property LoopLimit: Cardinal read GetLoopLimit write SetLoopLimit;
     property ReplyFormat: string read GetReplyFormat write SetReplyFormat;
     property ReplyPrefix: Boolean read GetReplyPrefix write SetReplyPrefix;
@@ -43,9 +45,14 @@ begin
   Result := FormatDateTime( Format, Now );
 end;
 
-function TPGEnvironment.GetPathCurrent( ): string;
+function TPGEnvironment.GetPGoferPath( ): string;
 begin
-  Result := TPGKernel.PathCurrent;
+  Result := TPGKernel.PGoferPath;
+end;
+
+function TPGEnvironment.GetLanguageName: string;
+begin
+  Result := TPGKernel.LanguageName;
 end;
 
 function TPGEnvironment.GetLoopLimit( ): Cardinal;

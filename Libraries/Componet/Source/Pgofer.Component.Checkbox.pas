@@ -32,7 +32,8 @@ procedure TCheckBoxEx.SetCheckedSilent(AValue: Boolean);
 var
   OldEvent: TNotifyEvent;
 begin
-  if Self.Checked = AValue then Exit;
+  if (Self.Focused) or (Self.Checked = AValue) then
+    Exit;
 
   OldEvent := Self.OnClick;
   Self.OnClick := nil;

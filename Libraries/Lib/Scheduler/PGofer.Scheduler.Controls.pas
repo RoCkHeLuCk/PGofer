@@ -6,28 +6,21 @@ uses
   System.SysUtils, System.Win.ComObj, System.Masks,
   Winapi.ActiveX, Winapi.Windows, System.Variants;
 
-function SchedulerGetLastErrorMessage: string;
-function SchedulerResolveMask(const AMachine, AMask: string): TArray<string>;
-function SchedulerRun(const AMachine, ATaskPath: string): Boolean;
-function SchedulerStop(const AMachine, ATaskPath: string): Boolean;
-function SchedulerSetConfig(const AMachine, ATaskPath: string; const AEnabled: Boolean): Boolean;
-function SchedulerDelete(const AMachine, ATaskPath: string): Boolean;
-function SchedulerGetConfig(const AMachine, ATaskPath: string): Integer;
-function SchedulerGetLastResult(const AMachine, ATaskPath: string): Integer;
-function SchedulerRegisterXML(const AMachine, ATaskPath, AXMLContent: string): Boolean;
+  function SchedulerResolveMask(const AMachine, AMask: string): TArray<string>;
+  function SchedulerRun(const AMachine, ATaskPath: string): Boolean;
+  function SchedulerStop(const AMachine, ATaskPath: string): Boolean;
+  function SchedulerSetConfig(const AMachine, ATaskPath: string; const AEnabled: Boolean): Boolean;
+  function SchedulerDelete(const AMachine, ATaskPath: string): Boolean;
+  function SchedulerGetConfig(const AMachine, ATaskPath: string): Integer;
+  function SchedulerGetLastResult(const AMachine, ATaskPath: string): Integer;
+  function SchedulerRegisterXML(const AMachineName, ATaskPath, AFileName: string): String;
 
 implementation
 
-threadvar
-  _LastSchedulerErrorCode: DWORD;
+uses
+  Winapi.ShellApi,
+  PGofer.Files.Controls;
 
-function SchedulerGetLastErrorMessage: string;
-begin
-  if _LastSchedulerErrorCode = 0 then
-    Result := ''
-  else
-    Result := SysErrorMessage(_LastSchedulerErrorCode);
-end;
 
 function GetTaskService(const AMachine: string): OleVariant;
 begin
@@ -90,7 +83,6 @@ var
   ComInit: HRESULT;
 begin
   SetLength(Result, 0);
-  _LastSchedulerErrorCode := 0;
   ComInit := CoInitializeEx(nil, COINIT_MULTITHREADED);
   try
     try
@@ -98,7 +90,6 @@ begin
       RootFolder := Service.GetFolder('\');
       EnumerateTasks(RootFolder, AMask, Result);
     except
-      on E: Exception do _LastSchedulerErrorCode := ERROR_SERVICE_NOT_ACTIVE;
     end;
   finally
     if Succeeded(ComInit) then CoUninitialize;
@@ -111,7 +102,6 @@ var
   ComInit: HRESULT;
 begin
   Result := False;
-  _LastSchedulerErrorCode := 0;
   ComInit := CoInitializeEx(nil, COINIT_MULTITHREADED);
   try
     try
@@ -119,8 +109,6 @@ begin
       Service.GetFolder('\').GetTask(ATaskPath).Run(0);
       Result := True;
     except
-      on E: EOleException do _LastSchedulerErrorCode := Cardinal(E.ErrorCode);
-      on E: Exception do _LastSchedulerErrorCode := ERROR_SERVICE_SPECIFIC_ERROR;
     end;
   finally
     if Succeeded(ComInit) then CoUninitialize;
@@ -133,7 +121,6 @@ var
   ComInit: HRESULT;
 begin
   Result := False;
-  _LastSchedulerErrorCode := 0;
   ComInit := CoInitializeEx(nil, COINIT_MULTITHREADED);
   try
     try
@@ -141,8 +128,6 @@ begin
       Service.GetFolder('\').GetTask(ATaskPath).Stop(0);
       Result := True;
     except
-      on E: EOleException do _LastSchedulerErrorCode := Cardinal(E.ErrorCode);
-      on E: Exception do _LastSchedulerErrorCode := ERROR_SERVICE_SPECIFIC_ERROR;
     end;
   finally
     if Succeeded(ComInit) then CoUninitialize;
@@ -155,7 +140,6 @@ var
   ComInit: HRESULT;
 begin
   Result := False;
-  _LastSchedulerErrorCode := 0;
   ComInit := CoInitializeEx(nil, COINIT_MULTITHREADED);
   try
     try
@@ -163,8 +147,6 @@ begin
       Service.GetFolder('\').GetTask(ATaskPath).Enabled := AEnabled;
       Result := True;
     except
-      on E: EOleException do _LastSchedulerErrorCode := Cardinal(E.ErrorCode);
-      on E: Exception do _LastSchedulerErrorCode := ERROR_SERVICE_SPECIFIC_ERROR;
     end;
   finally
     if Succeeded(ComInit) then CoUninitialize;
@@ -179,7 +161,6 @@ var
   ComInit: HRESULT;
 begin
   Result := False;
-  _LastSchedulerErrorCode := 0;
   ComInit := CoInitializeEx(nil, COINIT_MULTITHREADED);
   try
     try
@@ -196,8 +177,6 @@ begin
         Service.GetFolder('\').DeleteTask(ATaskPath, 0);
       Result := True;
     except
-      on E: EOleException do _LastSchedulerErrorCode := Cardinal(E.ErrorCode);
-      on E: Exception do _LastSchedulerErrorCode := ERROR_SERVICE_SPECIFIC_ERROR;
     end;
   finally
     if Succeeded(ComInit) then CoUninitialize;
@@ -236,31 +215,60 @@ begin
   end;
 end;
 
-function SchedulerRegisterXML(const AMachine, ATaskPath, AXMLContent: string): Boolean;
+function SchedulerRegisterXML(const AMachineName, ATaskPath, AFileName: string): String;
 var
-  Service, RootFolder: OleVariant;
-  ComInit: HRESULT;
-const
-  TASK_CREATE_OR_UPDATE = 6;
-  TASK_LOGON_NONE = 0;
+  SEInfo: TShellExecuteInfo;
+  ExitCode: DWORD;
+  LParameters: string;
+  LTaskPath: string;
 begin
-  Result := False;
-  _LastSchedulerErrorCode := 0;
-  ComInit := CoInitializeEx(nil, COINIT_MULTITHREADED);
-  try
+  Result := '';
+
+  if (not FileExistsEx(AFileName)) then
+    Exit('SchedulerXMLNoFound');
+
+  LTaskPath := ATaskPath;
+  if (LTaskPath <> '') and (LTaskPath[1] <> '\') then
+    LTaskPath := '\' + LTaskPath;
+
+  {
+    Monta os parâmetros para o schtasks.exe:
+    /Create -> Criar nova tarefa
+    /TN     -> Nome da tarefa (Task Name)
+    /XML    -> Caminho do arquivo XML
+    /F      -> Força a criação (sobrescreve se já existir)
+  }
+  LParameters := Format('/Create /TN "%s" /XML "%s" /F', [LTaskPath, AFileName]);
+
+  // Se houver uma máquina remota definida no componente
+  if AMachineName <> '' then
+    LParameters := '/S ' + AMachineName + ' ' + LParameters;
+
+  FillChar(SEInfo, SizeOf(SEInfo), 0);
+  SEInfo.cbSize := SizeOf(TShellExecuteInfo);
+  SEInfo.fMask := SEE_MASK_NOCLOSEPROCESS;
+  SEInfo.Wnd := 0;
+  SEInfo.lpVerb := 'runas'; // Executa como admin
+  SEInfo.lpFile := 'schtasks.exe';
+  SEInfo.lpParameters := PChar(LParameters);
+  SEInfo.nShow := SW_HIDE; // Oculta a janela preta do CMD
+
+  if ShellExecuteEx(@SEInfo) then
+  begin
     try
-      Service := GetTaskService(AMachine);
-      RootFolder := Service.GetFolder('\');
-      RootFolder.RegisterTaskXML(ATaskPath, AXMLContent, TASK_CREATE_OR_UPDATE,
-        EmptyParam, EmptyParam, TASK_LOGON_NONE);
-      Result := True;
-    except
-      on E: EOleException do _LastSchedulerErrorCode := Cardinal(E.ErrorCode);
-      on E: Exception do _LastSchedulerErrorCode := ERROR_SERVICE_SPECIFIC_ERROR;
+      // Espera o schtasks terminar a importação
+      WaitForSingleObject(SEInfo.hProcess, INFINITE);
+      GetExitCodeProcess(SEInfo.hProcess, ExitCode);
+
+      if ExitCode <> 0 then
+        Result := 'SchedulerXMLNoWorking';
+
+    finally
+      CloseHandle(SEInfo.hProcess);
     end;
-  finally
-    if Succeeded(ComInit) then CoUninitialize;
-  end;
+  end
+  else
+    Result := 'SchedulerXMLNoWorking';
 end;
 
 end.
