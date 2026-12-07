@@ -1,4 +1,4 @@
-﻿unit PGofer.Triggers.Folder.Frame;
+unit PGofer.Triggers.Folder.Frame;
 
 interface
 
@@ -47,6 +47,7 @@ end;
 
 procedure TPGFolderFrame.CkbNamespaceClick(Sender: TObject);
 begin
+  if Self.Loading then Exit;
   Self.Item.Namespace := CkbNamespace.Checked;
   Self.SyncData();
 end;

@@ -182,15 +182,8 @@ begin
   Result := False;
   Lista := ResolveServiceMask(AService);
 
-  if Length(Lista) = 0 then Exit(False);
-
-  for NomeReal in Lista do
-  begin
-    if ServiceGetState( FMachineName, NomeReal ) <> AState then
-    begin
-      //????
-    end;
-  end;
+  if Length(Lista) = 0 then
+    Exit(False);
 
   Start := GetTickCount;
 

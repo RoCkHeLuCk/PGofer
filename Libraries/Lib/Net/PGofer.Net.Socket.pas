@@ -1,4 +1,4 @@
-﻿unit PGofer.Net.Socket;
+unit PGofer.Net.Socket;
 
 interface
 
@@ -76,7 +76,7 @@ uses
 
 procedure TPGNetServer.ConsoleSendMSG(const Value: string );
 begin
-  TPGKernel.LogTr(pgLogInfo, Value, [], True);
+  TPGKernel.LogRaw(pgLogInfo, Value, True);
 end;
 
 constructor TPGNetServer.Create(const AItemDad: TPGItem; const AName: string = '' );
@@ -216,7 +216,7 @@ end;
 
 procedure TPGNetClient.ConsoleSendMSG(const Value: string);
 begin
-  TPGKernel.LogTr(pgLogInfo, Value, [], True);
+  TPGKernel.LogRaw(pgLogInfo, Value, True);
 end;
 
 constructor TPGNetClient.Create(const AItemDad: TPGItem; const AName: string );

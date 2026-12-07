@@ -1,4 +1,4 @@
-﻿unit PGofer.Triggers.VaultFolder.Frame;
+unit PGofer.Triggers.VaultFolder.Frame;
 
 interface
 
@@ -91,7 +91,7 @@ begin
   try
     Item._Locked := ckbLocked.Checked;
   finally
-    ckbLocked.SetCheckedSilent( Item._Locked );
+    ckbLocked.SetCheckedSilent( Item._Locked, True );
   end;
 end;
 

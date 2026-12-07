@@ -1,4 +1,4 @@
-﻿unit PGofer.Component.Edit;
+unit PGofer.Component.Edit;
 
 interface
 
@@ -394,17 +394,14 @@ begin
     end;
   end;
 
-  //if FSilent then
-  //  Exit;
-
   { Custom Event Before }
-  if Assigned(FOnBeforeValidate) then
+  if (not FSilent) and Assigned(FOnBeforeValidate) then
     FOnBeforeValidate(Self, LValid);
 
   Self.SetValidationIsValid(LValid);
 
   { Custom Event After }
-  if Self.FValidationIsValid and Assigned(Self.FOnAfterValidate) then
+  if (not FSilent) and Self.FValidationIsValid and Assigned(Self.FOnAfterValidate) then
     Self.FOnAfterValidate(Self);
 end;
 

@@ -1,4 +1,4 @@
-﻿unit Pgofer.Component.Checkbox;
+unit Pgofer.Component.Checkbox;
 
 interface
 
@@ -11,7 +11,7 @@ type
   private
   protected
   public
-    procedure SetCheckedSilent(AValue: Boolean);
+    procedure SetCheckedSilent(AValue: Boolean; const AForce: Boolean = False);
   published
   end;
 
@@ -28,11 +28,11 @@ end;
 
 { TCheckBoxEx }
 
-procedure TCheckBoxEx.SetCheckedSilent(AValue: Boolean);
+procedure TCheckBoxEx.SetCheckedSilent(AValue: Boolean; const AForce: Boolean);
 var
   OldEvent: TNotifyEvent;
 begin
-  if (Self.Focused) or (Self.Checked = AValue) then
+  if ((not AForce) and Self.Focused) or (Self.Checked = AValue) then
     Exit;
 
   OldEvent := Self.OnClick;

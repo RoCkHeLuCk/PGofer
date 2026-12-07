@@ -1,4 +1,4 @@
-﻿unit PGofer.Standard.Variants;
+unit PGofer.Standard.Variants;
 
 interface
 
@@ -210,7 +210,7 @@ begin
       TPGVariant.Create(ANivel, LTitle, LValue, AIsConstant)
     end else begin
       TPGVariant(LID).Value := LValue;
-      TPGKernel.LogTr(pgLogWarning, 'Redeclare', [], True);
+      TPGKernel.LogTr(pgLogWarning, 'Redeclare', [LTitle], True);
     end;
 
     if AGrammar.Match(pgkComma) then
@@ -220,7 +220,7 @@ begin
     end;
   end
   else
-    TPGKernel.LogTr(pgLogError, 'Id', [LTitle], True);
+    TPGKernel.LogTr(pgLogError, 'Id', [], True);
 end;
 
 procedure TPGVariantDeclare.Execute(const AGrammar: TPGGrammar);

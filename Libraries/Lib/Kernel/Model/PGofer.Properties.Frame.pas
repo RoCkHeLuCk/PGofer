@@ -48,6 +48,7 @@ end;
 procedure TPGPropertiesFrame.SyncData;
 begin
   inherited SyncData();
+  EdtValue.ReadOnly := Self.Item.ReadOnly;
   EdtValue.SetTextSilent( ValueToString(Self.Item.Value) );
 end;
 

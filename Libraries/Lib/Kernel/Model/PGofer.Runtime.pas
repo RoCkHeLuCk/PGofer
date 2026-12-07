@@ -1,4 +1,4 @@
-﻿unit PGofer.Runtime;
+unit PGofer.Runtime;
 
 interface
 
@@ -42,7 +42,7 @@ type
     function GetAbout: string; override;
   public
     class procedure AutoRegister(const AAttr: TPGClassRegAttribute); virtual;
-    class function JSONTryValue(const AName: String; out AText: String): Boolean;
+    class function JSONTryValue(const AName: String; out AText: String; const AClassKey: string = ''): Boolean;
 
     constructor Create(const AItemDad: TPGItem; const AName: string = ''); override;
     destructor Destroy(); override;
@@ -307,9 +307,10 @@ begin
   Result := Result + ';';
 end;
 
-class function TPGItemClass.JSONTryValue(const AName: String; out AText: String): Boolean;
+class function TPGItemClass.JSONTryValue(const AName: String; out AText: String; const AClassKey: string): Boolean;
 var
   LJSONValue: TJSONValue;
+  LClassKey: string;
 begin
   AText := '';
   Result := False;
@@ -323,16 +324,23 @@ begin
       Exit(False);
   end;
 
-  if (not TPGItemClass.FJSONClass.TryGetValue(Self.ClassNameEx, LJSONValue)) then
+  if AClassKey <> '' then
+    LClassKey := AClassKey
+  else
+    LClassKey := Self.ClassNameEx;
+
+  if (not TPGItemClass.FJSONClass.TryGetValue(LClassKey, LJSONValue)) then
     Exit(False);
 
   if (not Assigned(LJSONValue)) or (not (LJSONValue is TJSONObject)) then
   begin
-    TPGKernel.LogTr(pgLogError, 'LangStruct', ['Classes.'+Self.ClassNameEx], True);
+    TPGKernel.LogTr(pgLogError, 'LangStruct', ['Classes.'+LClassKey], True);
     Exit(False);
   end;
 
   Result := TJSONObject(LJSONValue).TryGetValue(AName, LJSONValue);
+  if (not Result) or (not Assigned(LJSONValue)) or (not (LJSONValue is TJSONString)) then
+     Exit(False);
   AText := '"'+LJSONValue.Value+'"';
 end;
 
@@ -494,13 +502,19 @@ end;
 
 { TPGItemMember }
 function TPGItemMember.JSONTryValue(const AName: String; out AText: String): Boolean;
+var
+  LClassKey: string;
 begin
   AText := '';
-  Result := (
-    Assigned(Self.Parent)
-    and (Self.Parent is TPGItemClass)
-    and TPGItemClass(Self.Parent).JSONTryValue(AName, AText)
-  );
+  if not (Assigned(Self.Parent) and (Self.Parent is TPGItemClass)) then
+    Exit(False);
+
+  if FTarget.IsClass then
+    LClassKey := Self.Parent.Name
+  else
+    LClassKey := '';
+
+  Result := TPGItemClass(Self.Parent).JSONTryValue(AName, AText, LClassKey);
 end;
 
 constructor TPGItemMember.Create(const AItemDad: TPGItem; const AMember: TRttiMember; const ATargetClass: TClass);
@@ -569,7 +583,10 @@ var
   LTargetClass: TClass;
 begin
   Result := '';
-  LTargetClass := TClass(FTarget.AsObject);
+  if FTarget.IsObject then
+    LTargetClass := FTarget.AsObject.ClassType
+  else
+    LTargetClass := FTarget.AsClass;
 
   if not FAbout.TryGetValue(LTargetClass, LClassAbout) then
   begin
@@ -607,8 +624,14 @@ begin
 end;
 
 function TPGItemProperty.GetValue(): TValue;
+var
+  LProp: TRttiProperty;
 begin
-  Result := TRttiProperty(FMember).GetValue(FTarget.AsObject);
+  LProp := TRttiProperty(FMember);
+  if LProp.IsReadable then
+    Result := LProp.GetValue(FTarget.AsObject)
+  else
+    Result := TValue.Empty;
 end;
 
 procedure TPGItemProperty.SetValue(const Value: TValue);
@@ -651,7 +674,7 @@ begin
   Result := '';
 
   if FTarget.IsObject then
-    LTargetClass := TClass(FTarget.AsObject)
+    LTargetClass := FTarget.AsObject.ClassType
   else
     LTargetClass := FTarget.AsClass;
 
@@ -718,7 +741,9 @@ begin
 
     if (not Assigned(LNext)) and Assigned(ATargetRoot)
     and AFolderCreate and Assigned(AFolderClass) then
-      Result := AFolderClass.Create(Result, LParts[LIndex]);
+      Result := AFolderClass.Create(Result, LParts[LIndex])
+    else
+      Result := LNext;
 
     if (not Assigned(Result)) or ( AFolderCreate and (not (Result is TPGFolder))) then
     begin

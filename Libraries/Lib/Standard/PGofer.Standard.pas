@@ -1,4 +1,4 @@
-﻿unit PGofer.Standard;
+unit PGofer.Standard;
 
 interface
 
@@ -95,7 +95,7 @@ type
   public
   end;
 
-  [TPGClassReg('Commands')]
+  [TPGClassReg('Commands', 'LogFilter')]
   TPGSetLogFilter = class(TPGItemClass)
   public
     procedure Execute(const AGrammar: TPGGrammar); override;
@@ -381,7 +381,7 @@ begin
   begin
     LName := ValueToString(AGrammar.Stack.Pop);
     LItem := FindID(AGrammar.Local, LName);
-    if Assigned(LItem) and not (pgfInternal in Self.Flags) then
+    if Assigned(LItem) and not (pgfInternal in LItem.Flags) then
     begin
       LItem.Free;
       AGrammar.Stack.Push(True);
@@ -398,6 +398,69 @@ begin
       Exit;
   end;
   Result := pgLogInfo; // Valor padrão se o nome não for encontrado
+end;
+
+function FormatTValues(const AFmt: string; const AArgs: TArray<TValue>): string;
+var
+  LVarRecs: TArray<TVarRec>;
+  LStrings: TArray<string>;
+  LInts: TArray<Int64>;
+  LExts: TArray<Extended>;
+  I: Integer;
+  LVal: TValue;
+begin
+  if Length(AArgs) = 0 then
+    Exit(AFmt);
+
+  SetLength(LVarRecs, Length(AArgs));
+  SetLength(LStrings, Length(AArgs));
+  SetLength(LInts, Length(AArgs));
+  SetLength(LExts, Length(AArgs));
+
+  for I := 0 to High(AArgs) do
+  begin
+    LVal := AArgs[I];
+    if (LVal.Kind = tkRecord) and (LVal.TypeInfo = TypeInfo(TValue)) then
+      LVal := LVal.AsType<TValue>;
+
+    case LVal.Kind of
+      tkInteger, tkInt64:
+        begin
+          LInts[I] := LVal.AsInt64;
+          LVarRecs[I].VType := vtInt64;
+          LVarRecs[I].VInt64 := @LInts[I];
+        end;
+      tkFloat:
+        begin
+          LExts[I] := LVal.AsExtended;
+          LVarRecs[I].VType := vtExtended;
+          LVarRecs[I].VExtended := @LExts[I];
+        end;
+      tkEnumeration:
+        begin
+          if LVal.TypeInfo = TypeInfo(Boolean) then
+          begin
+            LVarRecs[I].VType := vtBoolean;
+            LVarRecs[I].VBoolean := LVal.AsBoolean;
+          end else begin
+            LStrings[I] := ValueToString(LVal);
+            LVarRecs[I].VType := vtUnicodeString;
+            LVarRecs[I].VUnicodeString := Pointer(LStrings[I]);
+          end;
+        end;
+    else
+      LStrings[I] := ValueToString(LVal);
+      LVarRecs[I].VType := vtUnicodeString;
+      LVarRecs[I].VUnicodeString := Pointer(LStrings[I]);
+    end;
+  end;
+
+  try
+    Result := Format(AFmt, LVarRecs);
+  except
+    TPGKernel.LogTr(pgLogError, 'Format', [AFmt], True);
+    Result := AFmt;
+  end;
 end;
 
 { TPGWrite }
@@ -446,14 +509,11 @@ begin
     LBaseText := ValueToString(AGrammar.Stack.Pop);
 
     // --- APLICA O FORMAT (Se houver argumentos) ---
-//    if Length(LArgs) > 0 then
-//      LBaseText := Format(LBaseText, LArgs) // Função que faz o Format
-//    else
-//      LBaseText := LBaseText;
+    if Length(LArgs) > 0 then
+      LBaseText := FormatTValues(LBaseText, LArgs);
 
     // --- ENVIA PARA O LOG DA GRAMÁTICA ---
-    // Note: Usamos LogRaw ou similar para não tentar traduzir o texto do usuário no JSON
-    TPGKernel.LogTr(LLogType, LBaseText, [], SameText(Self.Name, 'WriteLN'));
+    TPGKernel.LogRaw(LLogType, LBaseText, SameText(Self.Name, 'WriteLN'));
   end;
 end;
 

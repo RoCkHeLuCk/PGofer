@@ -28,7 +28,7 @@ type
     function ExtractPath( FileName: string ): string;
     function GetAttrib( FileName: string ): Integer;
     function GetSize( FileName: string ): Int64;
-    function GetTimeAcess( FileName: string ): string;
+    function GetTimeAccess( FileName: string ): string;
     function GetTimeCreate( FileName: string ): string;
     function GetTimeModify( FileName: string ): string;
     function LoadFromText( FileName: string ): string;
@@ -123,7 +123,7 @@ begin
   Result := PGofer.Files.Controls.FileGetSize( FileName );
 end;
 
-function TPGFile.GetTimeAcess( FileName: string ): string;
+function TPGFile.GetTimeAccess( FileName: string ): string;
 begin
   Result := PGofer.Files.Controls.FileGetAcessTime( FileName );
 end;

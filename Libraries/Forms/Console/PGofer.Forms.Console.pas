@@ -1,4 +1,4 @@
-﻿unit PGofer.Forms.Console;
+unit PGofer.Forms.Console;
 
 interface
 
@@ -257,7 +257,7 @@ begin
     Self.EdtConsole.Lines.EndUpdate;
   end;
 
-  if AShow then
+  if AShow and FShowMessage then
   begin
     Self.TimerReset();
     Self.ForceShow( False );

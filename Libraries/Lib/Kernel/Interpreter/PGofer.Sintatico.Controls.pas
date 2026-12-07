@@ -1,4 +1,4 @@
-﻿unit PGofer.Sintatico.Controls;
+unit PGofer.Sintatico.Controls;
 
 interface
 
@@ -68,7 +68,7 @@ begin
     begin
       TPGKernel.LogTr(pgLogDebug, 'MemoryLeaks_Begin',[AGrammar.Local.Name], True);
       TPGKernel.LogTr(pgLogDebug, 'MemoryLeaks_Stack',
-       [AGrammar.TokenList.Current.Coordinate.Line, AGrammar.Stack.Count], True);
+       [AGrammar.TokenList.Current.Coordinate.ToString, AGrammar.Stack.Count], True);
       while AGrammar.Stack.Count > 0 do
         TPGKernel.LogTr(pgLogDebug, 'MemoryLeaks_Value',
           [AGrammar.Stack.Pop.ToString, AGrammar.Stack.Count], True);
@@ -110,7 +110,7 @@ begin
         if not AGrammar.HasError then
         begin
           LResult := AGrammar.Stack.Pop;
-          TPGKernel.LogTr(pgLogInfo,  FormatCalculatorResult(LResult), [], True);
+          TPGKernel.LogRaw(pgLogInfo, FormatCalculatorResult(LResult), True);
         end;
       end;
 
@@ -124,7 +124,7 @@ begin
     pgkIdentifier:
       Identifier(AGrammar);
   else
-    TPGKernel.LogTr(pgLogError, 'Structure', [AGrammar.TokenList.Current], True);
+    TPGKernel.LogTr(pgLogError, 'Structure', [AGrammar.TokenList.Current.Value.ToString], True);
   end;
 end;
 
@@ -298,7 +298,7 @@ begin
       if ValueToExtended(LV2) <> 0 then
         AGrammar.Stack.Push(Power(ValueToExtended(LV1), 1 / ValueToExtended(LV2)))
       else
-        TPGKernel.LogTr(pgLogError, 'Root0' , [], True)
+        TPGKernel.LogTr(pgLogError, 'Root', [], True)
     else
       AGrammar.Stack.Push(Power(ValueToExtended(LV1), ValueToExtended(LV2)));
   end;
@@ -497,4 +497,3 @@ end;
 
 
 end.
-

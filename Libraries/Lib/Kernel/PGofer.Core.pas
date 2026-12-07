@@ -1,4 +1,4 @@
-﻿unit PGofer.Core;
+unit PGofer.Core;
 
 interface
 
@@ -92,6 +92,11 @@ type
             const AValue: string;
             const ANewLine: Boolean = True;
             const AShow: Boolean = True
+          ); static;
+    class procedure LogRaw(
+            const ALogType: TPGLogType;
+            const AMsg: string;
+            const ANewLine: Boolean = True
           ); static;
     class procedure LogTr(
             const ALogType: TPGLogType;
@@ -188,8 +193,8 @@ begin
   {$IFDEF DEBUG}
     TPGKernel.FIconPath := TPGKernel.FPGoferPath + '..\..\..\..\Documents\Imagens\Icons\';
   {$ELSE}
-    if (not FindCmdLineSwitch('Icons', TPGKernel.FPathIcon, True)) then
-      TPGKernel.FPathIcon := TPGKernel.FPGoferPath + 'Icons\';
+    if (not FindCmdLineSwitch('Icons', TPGKernel.FIconPath, True)) then
+      TPGKernel.FIconPath := TPGKernel.FPGoferPath + 'Icons\';
   {$ENDIF}
 
   //translate
@@ -383,16 +388,14 @@ begin
   end;
 end;
 
-class procedure TPGKernel.LogTr(
+class procedure TPGKernel.LogRaw(
         const ALogType: TPGLogType;
-        const AKey: string;
-        const AArgs: array of const;
+        const AMsg: string;
         const ANewLine: Boolean
       );
 var
-  LMsg, LPrefix, LTypeName: string;
+  LPrefix, LTypeName: string;
   LFilter: TPGLogFilter;
-  LScoop: TJSONObject;
   LShow: Boolean;
 begin
   // Calculo do Filtro
@@ -405,10 +408,7 @@ begin
     LFilter := TPGKernel.LogFilter;
 
   LShow := (ALogType in LFilter);
-
-  // Tradução
-  LScoop := TPGKernel.GetLogScoop(ALogType, LTypeName);
-  LMsg := TPGKernel.Translate(AKey, AArgs, LScoop);
+  LTypeName := GetEnumName(TypeInfo(TPGLogType), Ord(ALogType)).Substring(5);
 
   //Formatação
   if Assigned(CurrentContext) then
@@ -424,16 +424,36 @@ begin
     LPrefix := Format('{%s} System: ', [LTypeName]);
   end;
 
-  TPGKernel.Log(LPrefix + LMsg, ANewLine, LShow);
+  TPGKernel.Log(LPrefix + AMsg, ANewLine, LShow);
+end;
+
+class procedure TPGKernel.LogTr(
+        const ALogType: TPGLogType;
+        const AKey: string;
+        const AArgs: array of const;
+        const ANewLine: Boolean
+      );
+var
+  LMsg, LTypeName: string;
+  LScoop: TJSONObject;
+begin
+  // Tradução
+  LScoop := TPGKernel.GetLogScoop(ALogType, LTypeName);
+  LMsg := TPGKernel.Translate(AKey, AArgs, LScoop);
+  TPGKernel.LogRaw(ALogType, LMsg, ANewLine);
 end;
 
 class procedure TPGKernel.LanguageSetFileName(const AFileName: String);
 var
   LJSONValue: TJSONValue;
   LContent: string;
+  LType: TPGLogType;
 begin
   if TPGKernel.FFinalized then
     Exit;
+
+  for LType := Low(TPGLogType) to High(TPGLogType) do
+    TPGKernel.FLogScoops[LType] := nil;
 
   if Assigned(TPGKernel.FLanguageJSON) then
   begin
@@ -782,4 +802,3 @@ initialization
 finalization
 
 end.
-

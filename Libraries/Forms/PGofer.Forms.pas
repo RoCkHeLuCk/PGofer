@@ -1,4 +1,4 @@
-﻿unit PGofer.Forms;
+unit PGofer.Forms;
 
 interface
 
@@ -109,7 +109,7 @@ begin
       LName := 'Frm' + Self.Name;
 
     for I := 0 to Screen.FormCount - 1 do
-      if Screen.Forms[I].Name = Self.Name then
+      if Screen.Forms[I].Name = LName then
       begin
         FForm := TFormEx(Screen.Forms[I]);
         Break;
@@ -219,26 +219,37 @@ begin
 end;
 
 procedure TPGForm.Execute(const AGrammar: TPGGrammar );
+var
+  LContext: IPGContext;
 begin
   if (not Assigned(Self.Form)) then
     Exit;
 
+  LContext := CurrentContext;
   AGrammar.Next;
   RunInMainThread(
     procedure
+    var
+      LOldContext: IPGContext;
     begin
-      case AGrammar.TokenList.Current.Kind of
-        pgkDot:
-        begin
-          Self.ExecuteMember(AGrammar);
-        end;
+      LOldContext := CurrentContext;
+      CurrentContext := LContext;
+      try
+        case AGrammar.TokenList.Current.Kind of
+          pgkDot:
+          begin
+            Self.ExecuteMember(AGrammar);
+          end;
 
-        pgkSemiColon, pgkEOF:
-        begin
-          Self.Form.ForceShow(True);
-        end
-      else
-        TPGKernel.LogTr(pgLogError, 'Unrecognized', [AGrammar.TokenList.Current.Value.ToString], True);
+          pgkSemiColon, pgkEOF:
+          begin
+            Self.Form.ForceShow(True);
+          end
+        else
+          TPGKernel.LogTr(pgLogError, 'Unrecognized', [AGrammar.TokenList.Current.Value.ToString], True);
+        end;
+      finally
+        CurrentContext := LOldContext;
       end;
     end,
     True

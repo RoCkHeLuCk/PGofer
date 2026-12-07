@@ -1,10 +1,11 @@
-﻿{
+{
    "Language": {
       "Code": "pt_BR",
       "Name": "Português Brasil"
    },
    "Error": {
       "@": "Erro",
+      "CollectDad": "CollectDad não encontrado como Parente de '%s'",
       "Const": "Constante é somente leitura",
       "Div0": "Divisão por 0",
       "Expected": "'%s' Esperado",
@@ -23,7 +24,10 @@
       "Typecast": "Propriedade '%s' com tipos incompatíveis '%s'",
       "TypeMismatch": "Identificador existente '%s', tipos Incompatível '%s'",
       "Unrecognized": "Comando ou valor '%s' não reconhecido",
-      "Runtime": "Construção em tempo de execução '%s'"
+      "Runtime": "Construção em tempo de execução '%s'",
+      "SchedulerXMLNoFound": "Agendador de tarefas '%s' - Arquivo XML '%s' não encontrado",
+      "SchedulerXMLNoWorking": "Agendador de tarefas '%s' - Arquivo XML '%s' não é válido ou não pode ser carregado",
+      "ServiceTimeout": "'%s' Tempo limite atingido aguardando mudança de estado"
    },
    "Debug": {
       "@": "Depuração",
@@ -47,19 +51,17 @@
       "XMLRestoreBackup": "Backup '%s' foi restaurado",
       "SchedulerNoFound": "Agendador de tarefa '%s' não encontrado",
       "LinkSingleInstance": "O Arquivo '%s' já esta em execução",
-      "CollectDad": "CollectDad não encontrado como Parente de '%s'",
       "Folder_NoCreate": "Não foi possível criar a pasta '%s'",
       "Folder_NoFound": "Pasta não encontrada '%s'",
       "WinAPIFail": "Falha no '%s' - %s",
-      "SchedulerXMLNoFound": "Agendador de tarefas '%s' - Arquivo XML '%s' não encontrado",
-      "SchedulerXMLNoWorking": "Agendador de tarefas '%s' - Arquivo XML '%s' não é válido ou não pode ser carregado",
-      "ServiceTimeout": "'%s' Tempo limite atingido aguardando mudança de estado",
       "VaultLoad": "Vault '%s' corrupt file or wrong password",
       "VaultSave": "Vault '%s' was not saved",
+      "VaultPassword": "Senha inválida para o Vault '%s'",
       "XMLLoad": "XML: Arquivo corrompido '%s'",
       "XMLLoadValue": "XML: Item '%s', propriedade '%s' do arquivo: '%s'",
       "XMLSave": "XML: Ao salvar '%s', mensagem '%s'",
-      "HotKeyHook": "HotKeyHook, Não foi possível instalar o gancho"
+      "HotKeyHook": "HotKeyHook, Não foi possível instalar o gancho",
+      "HotKeyRaw": "HotKeyRaw, Não foi possível registrar os dispositivos RawInput"
    },
    "Ok": {
       "@": "Ok"
@@ -397,6 +399,7 @@
       }
    },
    "Ok_ShellExecute_Executed": "OK: Executado com exito",
+   "Reply_Prefix": "Resultado:",
    "Error_ShellExecute_FileNotFound": "O arquivo especificado não foi encontrado",
    "Error_ShellExecute_PathNotFound": "O caminho da pasta não foi encontrado",
    "Error_ShellExecute_BadFormat": "O arquivo não é um executável válido ou é incompatível com a arquitetura (32/64 bits)",

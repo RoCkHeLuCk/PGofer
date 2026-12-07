@@ -1,4 +1,4 @@
-﻿unit PGofer.Triggers;
+unit PGofer.Triggers;
 
 interface
 
@@ -325,7 +325,7 @@ begin
       TPGItemMethod.Create(Self, LMethod, FTargetClass);
     end;
 
-  inherited RttiSyncChildren(AHaveChildren);
+  Result := inherited RttiSyncChildren(AHaveChildren);
 end;
 
 procedure TPGTriggerDef.Execute(const AGrammar: TPGGrammar);
@@ -410,8 +410,8 @@ begin
 
   Result := 'Factory Class: ' + FTargetClass.ClassNameEx + ';';
 
-  if FTargetClass.JSONTryValue('', LText) then
-       Result := Result + sLineBreak + LText;
+  if Self.JSONTryValue('@', LText, Self.Name) then
+      Result := Result + sLineBreak + LText;
 
   Result := Result + sLineBreak + '[Create]'
     + sLineBreak + '  ' + Self.Name + '("Path.Name");';
@@ -423,8 +423,9 @@ begin
     if LMethod.IsClassMethod and (LMethod.Visibility = mvPublished) then
     begin
       LText := TPGItemClass.GetMethodSignature(LMethod);
-       if FTargetClass.JSONTryValue(LText, AAux) then
-         Result := Result + sLineBreak + '  //' + AAux + sLineBreak + '  '+ LText;
+      if Self.JSONTryValue(LMethod.Name, AAux, Self.Name) then
+        Result := Result + sLineBreak + '  //' + AAux;
+      Result := Result + sLineBreak + '  ' + LText;
     end;
   end;
 end;
